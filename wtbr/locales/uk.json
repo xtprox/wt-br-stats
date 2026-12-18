@@ -28,7 +28,7 @@
   "mode_naval": "флот",
 
   "tile_battles": "боїв",
-  "tile_top_br": "ти на топ БР",
+  "tile_top_br": "даунтір +0.0",
   "tile_full_uptier": "повний аптір +1.0",
   "tile_avg_uptier": "середній аптір",
   "tile_wins": "перемог (де відомо)",
@@ -48,7 +48,7 @@
   "chart_bars": "Стовпці",
   "chart_pie": "Кругова",
   "chart_battles": "боїв",
-  "step_top_br": "ти на топ БР",
+  "step_top_br": "+0.0 (даунтір)",
   "step_full_uptier": "+1.0 (повний аптір)",
 
   "sessions_title": "По сесіях",
@@ -58,6 +58,7 @@
   "setups_title": "Сетапи",
   "setups_setup": "Сетап",
   "setups_name": "Назва (можна змінити)",
+  "setups_save_failed": "Не збережено. Натисни Enter, щоб спробувати ще раз.",
   "setups_battles": "Боїв",
   "setups_avg_uptier": "Сер. аптір",
   "setups_wins": "Перемог",

@@ -64,10 +64,10 @@ The browser remembers the filters too. If the numbers look too low, check whethe
 | Tile | Meaning |
 |---|---|
 | battles | number of battles that match the filters |
-| you are top BR | share of battles with a difference of `0.0` |
+| downtier +0.0 | share of battles with a difference of `0.0`: you are top BR |
 | full uptier +1.0 | share of battles with a difference of `+1.0` |
 | average uptier | average difference over all battles. `+0.00` means always top BR, `+1.00` means always a full uptier |
-| wins (where known) | share of wins among battles with a known result. Battles without a recorded result are left out |
+| wins (where known) | share of wins among battles with a known result. Battles without a recorded result are left out, usually the ones you left before the end. If you mostly leave battles that are being lost, the real share is lower |
 
 Percentages are rounded, so they may not add up to exactly 100%.
 
@@ -97,7 +97,7 @@ One row per setup, the most played first. The numbers cover only the battles tha
 | Column | Meaning |
 |---|---|
 | Setup | nation and BR of the setup |
-| Name (editable) | your own name for the setup. Type it and press Enter or click elsewhere to save. It is then used in the Setup filter and the battles table. Clear the field to go back to the automatic name |
+| Name (editable) | your own name for the setup. Type it and press Enter or click elsewhere to save. It is then used in the Setup filter and the battles table. If it could not be saved, a message appears under the field, press Enter to try again. Clear the field to go back to the automatic name |
 | Battles | number of battles with this setup |
 | 0.0, +0.3, +0.7, +1.0 | battles with each difference: the number and its share of this setup's battles |
 | Avg. uptier | average difference for this setup |
@@ -119,7 +119,7 @@ One row per battle, newest first by default. Click a column header to sort by it
 | Difference | the highest battle BR minus your BR |
 | Players above | how many players had a higher setup BR than you, out of all players in the battle |
 | Result | `win`, `loss`, or `-` if the replay has no result, usually because you left before the end |
-| Kills | your ground and air kills together |
+| Kills | your air, ground and naval kills together |
 | Deaths | your deaths |
 
 ### Reading "Players above"

@@ -5,14 +5,14 @@ Context for Claude Code in the wt-br-stats repository. Do not use the em dash ch
 ## What this is
 A local app for battle rating (BR) statistics of War Thunder battles. Every `scan_interval_sec` (150 s by default) it scans the folder with client replays (`.wrpl`, by default in `%LOCALAPPDATA%\WarThunder\Replays`), writes the results to SQLite next to the script and shows a dashboard at http://localhost:8787/.
 
-Main metric: how much higher the maximum battle BR (the highest setup BR among all players) is than the BR of the user's setup. Only 4 values are possible: `0.0` (the user is top BR), `+0.3`, `+0.7`, `+1.0` (full uptier). The BR spread in a battle is always 1.0, so "-1.0" (full downtier) and `0.0` mean the same thing. Negative values are impossible.
+Main metric: how much higher the maximum battle BR (the highest setup BR among all players) is than the BR of the user's setup. Only 4 values are possible: `0.0` (the user is top BR), `+0.3`, `+0.7`, `+1.0` (full uptier). The BR spread in a battle (highest minus lowest setup BR) is at most 1.0 and usually exactly that (91 of 100 battles; the rest had 0.3-0.7). "-1.0" (full downtier) is therefore not a separate value, it is counted as `0.0`. Negative values are impossible.
 
 ## Architecture constraints (deliberate decisions)
 - Python 3.11+ standard library only (`tomllib`, `sqlite3`, `http.server`). No pip dependencies.
 - The SQLite file `wtbr.sqlite` lives next to the project (the path is set in `config.toml`).
 - Dashboard: a single file, `wtbr/static/index.html`, with charts in plain SVG, no CDN and no frameworks. Themes: system (default, follows `prefers-color-scheme`), light, dark. The choice is kept in `localStorage`; the resolved theme is set as `data-theme` on `<html>`, and the CSS depends only on that attribute.
-- The server listens only on `127.0.0.1`. POST requests are accepted only from the same Origin. The port is opened exclusively: a second copy exits with an error instead of silently sharing the port (Windows allows that by default).
-- Vehicle names are optionally pulled from the datamine (`units.csv` from gszabi99/War-Thunder-Datamine). Without network access, internal IDs are shown.
+- The server listens on `127.0.0.1` by default (`host` in `config.toml`). While it is bound to a loopback address, requests with a foreign `Host` header are rejected (protection from DNS rebinding). POST requests with a foreign `Origin` are rejected; requests without `Origin` (curl) are accepted. The port is opened exclusively: a second copy exits with an error instead of silently sharing the port (Windows allows that by default).
+- Vehicle names are optionally pulled from the datamine (`units.csv` from gszabi99/War-Thunder-Datamine), automatically only while `unit_names` is empty, otherwise with `python -m wtbr names`. Without network access, internal IDs are shown.
 - No Russian localization anywhere in the app, including vehicle names and dashboard translations (`ru` is rejected in `i18n.py`).
 - Dashboard text lives only in `wtbr/locales/<code>.json`, never hardcoded in `index.html`. `en.json` is the default, the fallback for missing keys and the example for translators. The language selector keeps its choice in the `wtbr_lang` cookie (the server reads it when rendering the page); without a valid cookie `language` from `config.toml` is used.
 
@@ -40,10 +40,12 @@ Main metric: how much higher the maximum battle BR (the highest setup BR among a
 - The mode is determined by the vehicle types in the user's setup: has `tank`/`SPAA`/... → ground, aircraft only → air.
 
 ## Code structure
+- `wtbr/config.py`: `load(path)` returns `Config`, the defaults overridden by `config.toml`. Unknown keys are silently ignored.
+- `wtbr/unitnames.py`: downloads vehicle names. An unknown `names_language` falls back to English.
 - `wtbr/blk.py`: FAT BLK parser (`parse`, `to_dict`).
 - `wtbr/replay.py`: `read(path, my_user_id)` returns a battle dictionary or raises `NotReady`/`Unsupported`.
 - `wtbr/db.py`: schema and access. Tables: `files` (processing state of each file), `battles`, `players`, `setups` (key = sha1 of the country, mode and sorted vehicle list; `alias` is edited from the dashboard), `unit_names`, `meta` (`last_file`, `last_file_mtime`, `last_scan`).
-- `wtbr/scanner.py`: periodic scanning. A file is processed again only if its size or mtime has changed. Files less than 20 s old are skipped because they are still being written.
+- `wtbr/scanner.py`: periodic scanning. `pending` files (no results yet, or the file could not be opened) are read again on every scan. `ok`, `skipped` and `error` files are processed again only if their size or mtime has changed, so a parser fix does not reach them by itself. Files less than 20 s old are skipped because they are still being written.
 - `wtbr/server.py`: `GET /`, `GET /api/data`, `GET /api/status` (data version + meta; the dashboard polls it every 5 s and reloads the data only when the version changes), `GET /api/locales/<code>` (strings for switching the language without a reload), `POST /api/scan`, `POST /api/setups/<key>` with `{alias}`.
 - `wtbr/i18n.py`: `load(code)` returns the language code and the strings merged over English, `available()` lists the codes that have a file. `server.py` embeds them in the page in place of `/*LOCALE*/null`.
 - `wtbr/static/index.html`: dashboard. `tr(key)` gives plain text, `t(key)` gives text escaped for HTML. Filters, chart type and sorting are kept in `localStorage` under `view`. Session = battles with breaks of no more than 90 min. Step colors (`--s0`..`--s3`) have two schemes, kept in `localStorage`: `burn` (default, green 0.0 to red +1.0) and `blue` (light to dark). A new scheme needs light and dark CSS values, an entry in `STEP_INK`, an `<option>` and a `colors_<name>` text.
@@ -53,7 +55,18 @@ Main metric: how much higher the maximum battle BR (the highest setup BR among a
 ## Verified
 On a set of 101 replays: 100 battles read, 1 skipped (no playersInfo).
 
+All 101 were random battles (`0x20`). Other session types, arcade BR and naval battles are unverified.
+
+There are no automated tests yet.
+
 ## Ideas for later (not done)
+- `rescan` command: read `skipped` and `error` files again. Needed after a game update breaks the parser and it gets fixed, before the game deletes those replays.
+- Tests with `unittest` (standard library) and a small anonymized results block.
+- Filter by session type (`0x2D8`): all types are mixed into the statistics now. Check which BR `mrank` means in arcade battles.
+- Show scan problems on the dashboard: missing replays folder, number of `error` files.
+- Refresh vehicle names automatically, for example when an unknown vehicle appears.
+- Recognize renamed replays: battles are unique by file name, so a replay renamed after it was processed is counted twice. Its start time also becomes the file's mtime (the end of the battle).
+- Log rotation and a database backup (battles cannot be rebuilt once their replays are gone).
 - Separately count how many players had the top BR (`players_top` is already stored), to tell a "light" uptier from a "heavy" one.
 - Statistics by map and by enemy nation.
 - Filter by result, CSV export.

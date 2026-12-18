@@ -92,7 +92,7 @@ def read(path, my_user_id=None):
             "user_id": uid, "name": p.get("name", ""), "clan": p.get("clanTag", ""),
             "team": int(p.get("team", 0)), "country": str(p.get("country", "")).replace("country_", ""),
             "rank": int(p["mrank"]), "br": rank_to_br(int(p["mrank"])), "units": units,
-            "kills": int(s.get("groundKills", 0)) + int(s.get("kills", 0)),
+            "kills": sum(int(s.get(k, 0)) for k in ("kills", "groundKills", "navalKills")),
             "deaths": int(s.get("deaths", 0)), "score": int(s.get("score", 0)),
         })
 

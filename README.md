@@ -28,8 +28,13 @@ At the top of the page you can choose the theme (system by default, light or dar
 ```bat
 git clone <url> wt-br-stats
 cd wt-br-stats
-copy config.example.toml config.toml   :: optional, defaults apply without it
 python -m wtbr run
+```
+
+To change the defaults, first copy the example config (optional):
+
+```bat
+copy config.example.toml config.toml
 ```
 
 Then open http://localhost:8787/ . The first run processes every replay in the folder and downloads vehicle names from the public datamine (without internet access, the tables show internal identifiers).
@@ -40,12 +45,16 @@ Other commands:
 |---|---|
 | `python -m wtbr run` | scanner + dashboard (default) |
 | `python -m wtbr scan` | process new replays once and exit |
-| `python -m wtbr names` | refresh vehicle names |
+| `python -m wtbr names` | download vehicle names again |
 | `run.bat` | run in a separate console window; closing it stops the app |
+
+Options for every `python -m wtbr` command: `--config <path>` uses another config file, `-v` writes a more detailed log.
+
+Vehicle names are downloaded automatically only once, while the database has none. Run `python -m wtbr names` after changing `names_language`, or when new vehicles show internal identifiers after a game update, then reload the dashboard.
 
 The game keeps only the last ~100 replays and deletes older ones, but battles stay in the database forever.
 
-The log is written to `wtbr.log` and the database to `wtbr.sqlite`, both next to the project.
+The log is written to `wtbr.log` and the database to `wtbr.sqlite`, both next to the project. The database holds the nicknames and IDs of every player in your battles, so think twice before sharing it.
 
 ### Autostart
 
@@ -61,6 +70,7 @@ All keys in `config.toml` are optional, see `config.example.toml`:
 | `scan_interval_sec` | `150` | how often to check the folder |
 | `host`, `port` | `127.0.0.1`, `8787` | dashboard address |
 | `db_path` | `wtbr.sqlite` | SQLite database |
+| `log_file` | `wtbr.log` | log file |
 | `my_user_id` | replay author | your account ID |
 | `language` | `en` | default dashboard language, a file name from `wtbr/locales` without `.json` |
 | `names_language` | `english` | vehicle name language: `english`, `ukrainian`, `german`, `french`, `polish` |
@@ -69,7 +79,7 @@ All keys in `config.toml` are optional, see `config.example.toml`:
 
 The language is switched with the selector at the top of the dashboard. The choice is kept in a cookie and takes priority over `language` in `config.toml`, which sets the language for browsers where nothing has been picked yet (English by default).
 
-All of the dashboard text is in `wtbr/locales/en.json`, which also serves as the example for other languages. To add your own:
+The dashboard comes in English and Ukrainian. All of its text is in `wtbr/locales/en.json`, which also serves as the example for other languages. To add your own:
 
 1. Copy `wtbr/locales/en.json` to a file named after your language code, for example `wtbr/locales/de.json` or `pt-BR.json`.
 2. Translate the values. Keep the keys and the placeholders in braces, such as `{n}` or `{file}`. Save the file as UTF-8.
@@ -101,6 +111,8 @@ A session on the dashboard is a run of battles with breaks of no more than 90 mi
 
 ```
 wtbr/
+  __main__.py   commands: run, scan, names
+  config.py     config.toml and the defaults
   blk.py        binary BLK (FAT) reader
   replay.py     .wrpl parsing and BR calculation
   db.py         SQLite: files, battles, players, setups, unit_names, meta
