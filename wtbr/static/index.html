@@ -79,6 +79,7 @@ td.wrap { white-space: normal; min-width: 220px; }
 #conn { font-size: 12px; color: var(--win); white-space: nowrap; }
 #conn::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; }
 #conn.down { color: var(--loss); font-weight: 600; }
+#problem { border-color: var(--loss); border-left-width: 4px; overflow-wrap: anywhere; }
 .empty { padding: 30px; text-align: center; color: var(--text-secondary); }
 </style>
 </head>
@@ -99,6 +100,8 @@ td.wrap { white-space: normal; min-width: 220px; }
   </label>
 </header>
 <main>
+  <section class="card" id="problem" role="status" hidden></section>
+
   <section class="card filters" data-i18n-label="filters">
     <label><span data-i18n="filter_mode"></span>
       <select id="f-mode"><option value="" data-i18n="filter_all"></option><option value="ground" data-i18n="mode_ground"></option><option value="air" data-i18n="mode_air"></option><option value="naval" data-i18n="mode_naval"></option></select>
@@ -426,7 +429,16 @@ function render() {
 function drawStatus() {
   const m = DATA.meta;
   $("#status").textContent = tr("status", {file: m.last_file || "-", time: m.last_scan || "-"});
+  drawProblem(m);
   drawConnection();
+}
+
+// ---- what the last scan could not do; without the folder the number of unread files is out of date ----
+function drawProblem(m) {
+  const el = $("#problem"), n = Number(m.error_files || 0),
+        text = m.folder_problem ? tr("problem_folder", {path: m.folder_problem}) : n ? tr("problem_files", {n}) : "";
+  el.hidden = !text;
+  if (el.textContent !== text) el.textContent = text;
 }
 
 // ---- connection indicator: null until the first answer, then whether the app responds ----

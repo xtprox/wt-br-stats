@@ -45,6 +45,11 @@ There are no negative values: your own setup is part of the battle, so the battl
 
 The browser remembers the language, theme and colors.
 
+A message with a red border appears under the header when the last check had a problem:
+
+- **Cannot open the replays folder**: the folder in `replays_dir` does not exist or is not accessible. Correct it in `config.toml` and restart the app.
+- **Replays could not be read**: the number of replays still in the folder that failed with an error, with the reasons in `wtbr.log`. After a game update this usually means the replay format has changed. Replays the game saved without player setups are not counted, there is nothing to read in them.
+
 ## Filters
 
 Filters apply to everything below them: the tiles, both charts and both tables. They work together, so a battle has to match all of them.

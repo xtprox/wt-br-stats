@@ -27,9 +27,11 @@ class Scanner:
             try:
                 entries = list(e for e in os.scandir(self.replays_dir)
                                  if e.is_file() and e.name.lower().endswith(".wrpl"))
-            except FileNotFoundError:
-                log.error("replays folder not found: %s", self.replays_dir)
+            except OSError as ex:
+                log.error("cannot open the replays folder %s: %s", self.replays_dir, ex)
+                self.db.set_meta("folder_problem", self.replays_dir)
                 return 0
+            self.db.set_meta("folder_problem", "")
             entries.sort(key=lambda e: (e.stat().st_mtime, e.name))
             for e in entries:
                 st = e.stat()
@@ -64,6 +66,9 @@ class Scanner:
                 log.info("%s: %s %s, my BR %.1f, battle BR %.1f (%s)", e.name, b["country"], b["mode"],
                          b["my_br"], b["battle_br"], b["delta"])
             self._fill_session_types(entries)
+            # only files that still exist: nothing can be done about the deleted ones
+            errors = self.db.error_files()
+            self.db.set_meta("error_files", str(sum(e.name in errors for e in entries)))
             self.db.set_meta("last_scan", datetime.now().isoformat(sep=" ", timespec="seconds"))
             return added
 

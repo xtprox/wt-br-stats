@@ -77,10 +77,7 @@ def read(path, my_user_id=None):
     if not rez or rez >= len(d):
         raise NotReady("no results block yet")
 
-    try:
-        res = blk.to_dict(blk.parse(d[rez:]))
-    except (blk.BlkError, IndexError, struct.error, ValueError) as e:
-        raise Unsupported("cannot read results block: %s" % e)
+    res = blk.to_dict(blk.parse(d[rez:]))       # a failure here is an error, not Unsupported: the format may have changed
 
     me_id = str(my_user_id or res.get("authorUserId") or "")
     infos = (res.get("uiScriptsData") or {}).get("playersInfo") or {}

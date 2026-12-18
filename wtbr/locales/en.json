@@ -13,6 +13,11 @@
   "conn_up": "connected",
   "conn_down": "no connection",
   "conn_down_hint": "The app is not responding. Start it with run.bat, the page will reconnect by itself.",
+  "problem_folder": "Cannot open the replays folder: {path}. Check replays_dir in config.toml, then restart the app.",
+  "problem_files": {
+    "one": "{n} replay could not be read, the reason is in the log. If a game update changed the replay format, update the app, restart it and run: python -m wtbr rescan. Do it before the game deletes the replay.",
+    "other": "{n} replays could not be read, the reason is in the log. If a game update changed the replay format, update the app, restart it and run: python -m wtbr rescan. Do it before the game deletes the replays."
+  },
 
   "filters": "Filters",
   "filter_mode": "Mode",
