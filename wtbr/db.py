@@ -1,10 +1,16 @@
 """SQLite storage."""
 import hashlib
 import json
+import logging
 import sqlite3
 import threading
+from contextlib import closing
 from datetime import datetime
+from pathlib import Path
 
+log = logging.getLogger(__name__)
+
+# Version 0 of the structure. Do not edit it: every change goes to MIGRATIONS, for new databases too.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS files (
     name TEXT PRIMARY KEY,
@@ -43,6 +49,16 @@ CREATE TABLE IF NOT EXISTS unit_names (unit TEXT PRIMARY KEY, name TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 """
 
+# Entry N (a tuple of SQL statements) upgrades the structure from version N to N + 1. The version is kept in
+# PRAGMA user_version. Only append: users' databases have already gone through the released entries.
+MIGRATIONS = [
+    ("ALTER TABLE battles ADD COLUMN session_type INTEGER",),   # NULL = unknown
+]
+
+
+class SchemaError(Exception):
+    """The database structure does not fit this version of the app."""
+
 
 def setup_key(country, mode, units):
     ids = sorted(u["unit"] for u in units)
@@ -53,8 +69,45 @@ class Database:
     def __init__(self, path):
         self.path = path
         self._lock = threading.Lock()
-        with self.connect() as c:
-            c.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self):
+        """Bring the structure up to date: all missing migrations in one transaction, after a backup."""
+        with closing(sqlite3.connect(self.path, timeout=30, isolation_level=None)) as c:
+            # foreign keys stay off (the default): rebuilding a table would otherwise delete the rows that refer to it
+            target = len(MIGRATIONS)
+            version = c.execute("PRAGMA user_version").fetchone()[0]
+            if version == target:
+                return
+            is_new = not c.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+            if version == 0:
+                c.executescript(SCHEMA)
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                version = c.execute("PRAGMA user_version").fetchone()[0]    # another copy may have been faster
+                if version > target:
+                    raise SchemaError("the database has structure version %d, this app only knows %d: "
+                                      "update the app" % (version, target))
+                if version < target and not is_new:
+                    self._backup()
+                for statements in MIGRATIONS[version:]:
+                    for sql in statements:
+                        c.execute(sql)
+                c.execute("PRAGMA user_version = %d" % target)
+                c.execute("COMMIT")
+            except BaseException:
+                if c.in_transaction:
+                    c.execute("ROLLBACK")
+                raise
+            if version < target and not is_new:
+                log.info("database structure upgraded from version %d to %d", version, target)
+
+    def _backup(self):
+        p = Path(self.path)
+        target = p.with_name("%s.backup-%s%s" % (p.stem, datetime.now().strftime("%Y%m%d-%H%M%S"), p.suffix))
+        with closing(sqlite3.connect(self.path, timeout=30)) as src, closing(sqlite3.connect(target)) as dst:
+            src.backup(dst)
+        log.info("database backup before the upgrade: %s", target)
 
     def connect(self):
         c = sqlite3.connect(self.path, timeout=30)
@@ -82,6 +135,10 @@ class Database:
                                   "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                                   [("last_file", name), ("last_file_mtime", str(mtime))])
 
+    def error_files(self):
+        with self.connect() as c:
+            return {r["name"] for r in c.execute("SELECT name FROM files WHERE status = 'error'")}
+
     def set_meta(self, key, value):
         with self._lock, self.connect() as c:
             c.execute("INSERT INTO meta(key, value) VALUES (?, ?) "
@@ -107,7 +164,7 @@ class Database:
             c.execute("DELETE FROM battles WHERE file = ?", (b["file"],))
             cols = ["file", "started_at", "level", "mission", "mode", "result", "time_played", "my_user_id",
                     "country", "my_br", "battle_br", "battle_min_br", "delta_steps", "delta", "players_count",
-                    "players_above", "players_top", "my_kills", "my_deaths", "my_score"]
+                    "players_above", "players_top", "my_kills", "my_deaths", "my_score", "session_type"]
             cur = c.execute("INSERT INTO battles(%s, setup_key) VALUES (%s, ?)" % (",".join(cols), ",".join("?" * len(cols))),
                             [b[k] for k in cols] + [key])
             bid = cur.lastrowid
@@ -117,6 +174,14 @@ class Database:
                             json.dumps([u["unit"] for u in p["units"]]), p["kills"], p["deaths"], p["score"])
                            for p in b["players"]])
         return bid
+
+    def files_without_session_type(self):
+        with self.connect() as c:
+            return {r["file"] for r in c.execute("SELECT file FROM battles WHERE session_type IS NULL")}
+
+    def set_session_type(self, file, session_type):
+        with self._lock, self.connect() as c:
+            c.execute("UPDATE battles SET session_type = ? WHERE file = ?", (session_type, file))
 
     def battles(self):
         with self.connect() as c:

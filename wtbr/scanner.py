@@ -19,20 +19,24 @@ class Scanner:
         self.interval = interval
         self._lock = threading.Lock()
 
-    def scan_once(self):
+    def scan_once(self, retry_failed=False):
+        """Read new and changed replays; with retry_failed also the ones marked as skipped or error."""
+        again = ("pending", "skipped", "error") if retry_failed else ("pending",)
         with self._lock:
             added = 0
             try:
                 entries = list(e for e in os.scandir(self.replays_dir)
                                  if e.is_file() and e.name.lower().endswith(".wrpl"))
-            except FileNotFoundError:
-                log.error("replays folder not found: %s", self.replays_dir)
+            except OSError as ex:
+                log.error("cannot open the replays folder %s: %s", self.replays_dir, ex)
+                self.db.set_meta("folder_problem", self.replays_dir)
                 return 0
+            self.db.set_meta("folder_problem", "")
             entries.sort(key=lambda e: (e.stat().st_mtime, e.name))
             for e in entries:
                 st = e.stat()
                 known = self.db.file_state(e.name)
-                if known and known["status"] != "pending" and known["size"] == st.st_size \
+                if known and known["status"] not in again and known["size"] == st.st_size \
                         and abs(known["mtime"] - st.st_mtime) < 1:
                     continue
                 if time.time() - st.st_mtime < 20:      # still being written
@@ -42,9 +46,11 @@ class Scanner:
                 except replay.NotReady as ex:
                     status = "skipped" if time.time() - st.st_mtime > GIVE_UP_AFTER_SEC else "pending"
                     self.db.mark_file(e.name, st.st_size, st.st_mtime, status, str(ex))
+                    log.log(logging.INFO if retry_failed else logging.DEBUG, "%s %s: %s", status, e.name, ex)
                     continue
                 except replay.Unsupported as ex:
                     self.db.mark_file(e.name, st.st_size, st.st_mtime, "skipped", str(ex))
+                    log.log(logging.INFO if retry_failed else logging.DEBUG, "skipped %s: %s", e.name, ex)
                     continue
                 except OSError as ex:                   # locked or gone for now, the next scan tries again
                     log.warning("cannot open %s: %s", e.name, ex)
@@ -59,8 +65,25 @@ class Scanner:
                 added += 1
                 log.info("%s: %s %s, my BR %.1f, battle BR %.1f (%s)", e.name, b["country"], b["mode"],
                          b["my_br"], b["battle_br"], b["delta"])
+            self._fill_session_types(entries)
+            # only files that still exist: nothing can be done about the deleted ones
+            errors = self.db.error_files()
+            self.db.set_meta("error_files", str(sum(e.name in errors for e in entries)))
             self.db.set_meta("last_scan", datetime.now().isoformat(sep=" ", timespec="seconds"))
             return added
+
+    def _fill_session_types(self, entries):
+        """Battles saved before the session type was stored: take it from the replays that still exist."""
+        missing = self.db.files_without_session_type()
+        for e in entries:
+            if e.name in missing:
+                try:
+                    value = replay.session_type(e.path)
+                except OSError as ex:                   # locked or gone for now, the next scan tries again
+                    log.warning("cannot open %s: %s", e.name, ex)
+                    continue
+                if value is not None:
+                    self.db.set_session_type(e.name, value)
 
     def run_forever(self):
         while True:
