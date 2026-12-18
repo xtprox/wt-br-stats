@@ -48,6 +48,9 @@ class ReplayTest(unittest.TestCase):
             "my_user_id": fake.ME, "country": "ussr", "my_br": 11.3, "battle_br": 12.0, "battle_min_br": 11.0,
             "delta_steps": 2, "delta": "+0.7", "players_count": 5, "players_above": 2, "players_top": 2,
             "my_kills": 5, "my_deaths": 2, "my_score": 900}.items(), {k: v for k, v in b.items() if k not in ("units", "players")}.items())
+        self.assertEqual([p["is_me"] for p in b["players"]], [True, False, False, False, False])
+        for p in b["players"]:
+            self.assertFalse({"user_id", "name", "clan"} & p.keys())
         self.assertEqual(b["units"], [{"unit": "tank_a", "type": "medium_tank", "br": 11.3, "rank": 7}])
 
     def test_difference(self):
