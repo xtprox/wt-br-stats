@@ -69,6 +69,6 @@ There are no automated tests yet.
 - Log rotation and a database backup (battles cannot be rebuilt once their replays are gone).
 - Separately count how many players had the top BR (`players_top` is already stored), to tell a "light" uptier from a "heavy" one.
 - Statistics by map and by enemy nation.
-- Filter by result, CSV export.
+- ~~Filter by result, CSV export.~~ Done: the export is made in the browser from the filtered battles (`CSV_COLUMNS` in `index.html`).
 - ~~Autostart via Windows Task Scheduler.~~ Done: the setup with `run.bat` is described in `README.md`.
 - The game keeps only the last ~100 replays, so the app has to run regularly, otherwise old battles disappear before they are processed.

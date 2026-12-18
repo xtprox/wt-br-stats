@@ -58,6 +58,7 @@ Filters apply to everything below them: the tiles, both charts and both tables. 
 |---|---|
 | Mode | `ground`, `air` or `naval`. The mode is determined by the vehicles in your setup: any ground vehicle makes it `ground`, aircraft only makes it `air` |
 | Setup | battles played with one setup. The number in brackets is how many battles it has in total, regardless of the other filters. The most played setups come first |
+| Result | `win`, `loss`, or `no result` (usually battles you left before the end). With `win` or `loss` selected, the win shares are always 100% or 0% |
 | From, To | battles by start date. Both dates are included |
 | Session | one session, listed by the start time of its first battle, newest first. The number in brackets is its battle count |
 | Reset | clears all filters. The chart type and the table sorting stay as they are |
@@ -126,6 +127,12 @@ One row per battle, newest first by default. Click a column header to sort by it
 | Result | `win`, `loss`, or `-` if the replay has no result, usually because you left before the end |
 | Kills | your air, ground and naval kills together |
 | Deaths | your deaths |
+
+### Export CSV
+
+The button above the table saves the battles you see, with the current filters and sorting, to a `.csv` file. It has more columns than the table: the session, mission, all vehicles of the setup, the number of players with the top BR, score, time played in seconds and the replay file name. Column names and values are always in English, except for your own setup names and the vehicle names.
+
+The file uses commas between columns and a dot in decimal numbers. If Excel puts everything in one column or turns BR values into dates, import the file with Data > From Text/CSV and choose the comma as the delimiter and an English locale.
 
 ### Reading "Players above"
 

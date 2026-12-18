@@ -26,6 +26,7 @@
   "filter_to": "To",
   "filter_session": "Session (break between battles > 90 min)",
   "filter_all": "all",
+  "filter_result_unknown": "no result",
   "filter_reset": "Reset",
 
   "mode_ground": "ground",
@@ -68,6 +69,7 @@
   "setups_vehicles": "Vehicles",
 
   "battles_title": "Battles",
+  "battles_export": "Export CSV",
   "battles_date": "Date",
   "battles_map": "Map",
   "battles_mode": "Mode",

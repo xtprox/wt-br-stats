@@ -28,6 +28,7 @@
   "filter_to": "До",
   "filter_session": "Сесія (перерва між боями > 90 хв)",
   "filter_all": "усі",
+  "filter_result_unknown": "без результату",
   "filter_reset": "Скинути",
 
   "mode_ground": "наземні",
@@ -72,6 +73,7 @@
   "setups_vehicles": "Техніка",
 
   "battles_title": "Бої",
+  "battles_export": "Експорт CSV",
   "battles_date": "Дата",
   "battles_map": "Карта",
   "battles_mode": "Режим",
