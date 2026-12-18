@@ -2,6 +2,8 @@
 import hashlib
 import json
 import logging
+import os
+import re
 import sqlite3
 import threading
 from contextlib import closing
@@ -105,9 +107,41 @@ class Database:
     def _backup(self):
         p = Path(self.path)
         target = p.with_name("%s.backup-%s%s" % (p.stem, datetime.now().strftime("%Y%m%d-%H%M%S"), p.suffix))
+        self._copy_to(target)
+        log.info("database backup before the upgrade: %s", target)
+
+    def _copy_to(self, target):
         with closing(sqlite3.connect(self.path, timeout=30)) as src, closing(sqlite3.connect(target)) as dst:
             src.backup(dst)
-        log.info("database backup before the upgrade: %s", target)
+            return dst.execute("PRAGMA quick_check").fetchone()[0]
+
+    def daily_backup(self, folder, keep):
+        """At most one copy a day, only if there are new battles since the last one; the newest `keep` copies stay."""
+        p, folder = Path(self.path), Path(folder)
+        ours = re.compile(re.escape(p.stem) + r"\.daily-\d{8}" + re.escape(p.suffix))
+        target = folder / ("%s.daily-%s%s" % (p.stem, datetime.now().strftime("%Y%m%d"), p.suffix))
+        with self.connect() as c:
+            last_battle = str(c.execute("SELECT COALESCE(MAX(id), 0) FROM battles").fetchone()[0])
+        if last_battle == "0" or target.exists():
+            return None
+        folder.mkdir(parents=True, exist_ok=True)
+        copies = [f for f in folder.iterdir() if ours.fullmatch(f.name)]
+        if copies and self.meta().get("backup_last_battle") == last_battle:
+            return None
+        # under a temporary name first, so that an interrupted copy never looks like a good one
+        tmp = folder / ("%s.%d.tmp" % (target.name, os.getpid()))
+        try:
+            check = self._copy_to(tmp)
+            if check != "ok":       # keep the older copies, they may be the only good ones
+                raise sqlite3.DatabaseError("the database is damaged: %s" % check)
+            os.replace(tmp, target)
+        finally:
+            tmp.unlink(missing_ok=True)
+        self.set_meta("backup_last_battle", last_battle)
+        log.info("daily database backup: %s", target)
+        for old in sorted(copies, key=lambda f: f.name)[:max(0, len(copies) + 1 - keep)]:
+            old.unlink()
+        return target
 
     def connect(self):
         c = sqlite3.connect(self.path, timeout=30)

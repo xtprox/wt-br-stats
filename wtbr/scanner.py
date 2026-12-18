@@ -1,6 +1,7 @@
 """Periodic scan of the replays folder."""
 import logging
 import os
+import sqlite3
 import threading
 import time
 from datetime import datetime
@@ -12,11 +13,13 @@ GIVE_UP_AFTER_SEC = 6 * 3600   # a replay without results this old is not going 
 
 
 class Scanner:
-    def __init__(self, db, replays_dir, my_user_id=None, interval=150):
+    def __init__(self, db, replays_dir, my_user_id=None, interval=150, backup_dir=None, backup_keep=0):
         self.db = db
         self.replays_dir = replays_dir
         self.my_user_id = my_user_id
         self.interval = interval
+        self.backup_dir = backup_dir
+        self.backup_keep = backup_keep
         self._lock = threading.Lock()
 
     def scan_once(self, retry_failed=False):
@@ -70,7 +73,16 @@ class Scanner:
             errors = self.db.error_files()
             self.db.set_meta("error_files", str(sum(e.name in errors for e in entries)))
             self.db.set_meta("last_scan", datetime.now().isoformat(sep=" ", timespec="seconds"))
+            self._backup()
             return added
+
+    def _backup(self):
+        if self.backup_keep < 1:
+            return
+        try:
+            self.db.daily_backup(self.backup_dir, self.backup_keep)
+        except (OSError, sqlite3.Error) as ex:          # the next scan tries again
+            log.error("database backup to %s failed: %s", self.backup_dir, ex)
 
     def _fill_session_types(self, entries):
         """Battles saved before the session type was stored: take it from the replays that still exist."""

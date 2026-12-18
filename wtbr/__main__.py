@@ -1,11 +1,31 @@
 """Entry point: python -m wtbr [run|scan|rescan|names] [--config path]"""
 import argparse
 import logging
+import logging.handlers
+import os
 import sqlite3
 import sys
 import threading
+from pathlib import Path
 
 from . import config, db as dbmod, scanner as scanmod, server, unitnames
+
+
+class LogFile(logging.handlers.RotatingFileHandler):
+    """At 1 MB the log becomes <name>.old.log and a new one is started."""
+
+    def __init__(self, path):
+        super().__init__(path, maxBytes=1_000_000, backupCount=1, encoding="utf-8")
+
+    def doRollover(self):
+        if self.stream:
+            self.stream.close()
+        p = Path(self.baseFilename)
+        try:
+            os.replace(p, p.with_name("%s.old%s" % (p.stem, p.suffix)))
+        except OSError:         # Windows: another copy of the app has the log open, keep writing to the same file
+            pass
+        self.stream = self._open()
 
 
 def main(argv=None):
@@ -19,7 +39,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     cfg = config.load(args.config)
-    handlers = [logging.FileHandler(cfg.log_file, encoding="utf-8")]
+    handlers = [LogFile(cfg.log_file)]
     if sys.stderr:
         handlers.append(logging.StreamHandler())
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, handlers=handlers,
@@ -30,7 +50,8 @@ def main(argv=None):
     except (dbmod.SchemaError, sqlite3.Error) as e:
         logging.error("cannot open or upgrade the database %s: %s", cfg.db_path, e)
         return 1
-    sc = scanmod.Scanner(db, cfg.replays_dir, cfg.my_user_id or None, cfg.scan_interval_sec)
+    sc = scanmod.Scanner(db, cfg.replays_dir, cfg.my_user_id or None, cfg.scan_interval_sec,
+                         cfg.backup_dir, cfg.backup_keep)
 
     if args.command == "names":
         unitnames.refresh(db, cfg.names_language)

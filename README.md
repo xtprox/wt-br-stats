@@ -55,7 +55,13 @@ Vehicle names are downloaded automatically only once, while the database has non
 
 The game keeps only the last ~100 replays and deletes older ones, but battles stay in the database forever.
 
-The log is written to `wtbr.log` and the database to `wtbr.sqlite`, both next to the project. The database holds the nicknames and IDs of every player in your battles, so think twice before sharing it.
+The log is written to `wtbr.log` and the database to `wtbr.sqlite`, both next to the project. The database holds the nicknames and IDs of every player in your battles, so think twice before sharing it. At 1 MB the log is renamed to `wtbr.old.log`, replacing the previous one, and a new log is started.
+
+### Backups
+
+Old battles cannot be read again once the game has deleted their replays, so the app copies the database by itself: at most once a day, after a replay check, if there are new battles. The copies are named by date, for example `wtbr.daily-20261219.sqlite`, and the last 7 are kept. By default they are next to the database, which does not protect from a disk failure: set `backup_dir` in `config.toml` to a folder on another disk or in a cloud drive. The copies hold the same player nicknames and IDs as the database.
+
+To restore a copy, stop the app, rename the current `wtbr.sqlite` and copy the backup to `wtbr.sqlite`. Battles played since then are added again if their replays still exist.
 
 ### Updating
 
@@ -76,6 +82,8 @@ All keys in `config.toml` are optional, see `config.example.toml`:
 | `host`, `port` | `127.0.0.1`, `8787` | dashboard address |
 | `db_path` | `wtbr.sqlite` | SQLite database |
 | `log_file` | `wtbr.log` | log file |
+| `backup_dir` | next to the database | folder for daily database copies |
+| `backup_keep` | `7` | how many daily copies to keep, `0` turns them off |
 | `my_user_id` | replay author | your account ID |
 | `language` | `en` | default dashboard language, a file name from `wtbr/locales` without `.json` |
 | `names_language` | `english` | vehicle name language: `english`, `ukrainian`, `german`, `french`, `polish` |
