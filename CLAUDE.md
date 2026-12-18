@@ -47,6 +47,7 @@ Main metric: how much higher the maximum battle BR (the highest setup BR among a
 - `wtbr/server.py`: `GET /`, `GET /api/data`, `GET /api/status` (data version + meta; the dashboard polls it every 5 s and reloads the data only when the version changes), `GET /api/locales/<code>` (strings for switching the language without a reload), `POST /api/scan`, `POST /api/setups/<key>` with `{alias}`.
 - `wtbr/i18n.py`: `load(code)` returns the language code and the strings merged over English, `available()` lists the codes that have a file. `server.py` embeds them in the page in place of `/*LOCALE*/null`.
 - `wtbr/static/index.html`: dashboard. `tr(key)` gives plain text, `t(key)` gives text escaped for HTML. Filters, chart type and sorting are kept in `localStorage` under `view`. Session = battles with breaks of no more than 90 min. Step colors (`--s0`..`--s3`) have two schemes, kept in `localStorage`: `burn` (default, green 0.0 to red +1.0) and `blue` (light to dark). A new scheme needs light and dark CSS values, an entry in `STEP_INK`, an `<option>` and a `colors_<name>` text.
+- `docs/dashboard.md`: user guide to the selectors, charts and table columns. Update it together with the dashboard.
 - `wtbr/__main__.py`: `python -m wtbr run|scan|names`.
 
 ## Verified
