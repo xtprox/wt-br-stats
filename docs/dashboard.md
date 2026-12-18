@@ -8,6 +8,7 @@ What every selector, chart and table column on the dashboard means. Names are gi
 - [Summary tiles](#summary-tiles)
 - [Charts](#charts)
 - [Setups table](#setups-table)
+- [Maps and Enemy nations tables](#maps-and-enemy-nations-tables)
 - [Battles table](#battles-table)
 
 ## Main terms
@@ -52,7 +53,7 @@ A message with a red border appears under the header when the last check had a p
 
 ## Filters
 
-Filters apply to everything below them: the tiles, both charts and both tables. They work together, so a battle has to match all of them.
+Filters apply to everything below them: the tiles, both charts and all tables. They work together, so a battle has to match all of them.
 
 | Filter | What it selects |
 |---|---|
@@ -109,6 +110,18 @@ One row per setup, the most played first. The numbers cover only the battles tha
 | Avg. uptier | average difference for this setup |
 | Wins | share of wins among this setup's battles with a known result |
 | Vehicles | all vehicles in the setup with their BR, highest first |
+
+## Maps and Enemy nations tables
+
+The same numbers as in the setups table, grouped by map and by nation in the enemy team. The rows with the most battles come first. Most maps have only a few battles, so look at the number of battles before drawing conclusions.
+
+An enemy team usually mixes several nations, and a battle counts for each of them. The numbers in the Battles column therefore add up to more than your total.
+
+| Column | Meaning |
+|---|---|
+| Map | internal name of the map from the game files. Variants such as `poland` and `poland_snow` are separate rows |
+| Nation | a nation that had at least one player in the enemy team |
+| Avg. players | Enemy nations only: how many enemies played this nation on average, in the battles where it was present. A low number means it was usually only a small part of the team |
 
 ## Battles table
 

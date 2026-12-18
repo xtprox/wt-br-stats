@@ -72,6 +72,12 @@
   "setups_wins": "Перемог",
   "setups_vehicles": "Техніка",
 
+  "maps_title": "Карти",
+  "enemies_title": "Нації противника",
+  "enemies_note": "бій рахується для кожної нації в команді противника",
+  "enemies_nation": "Нація",
+  "enemies_players": "Сер. гравців",
+
   "battles_title": "Бої",
   "battles_export": "Експорт CSV",
   "battles_date": "Дата",
