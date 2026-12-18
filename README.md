@@ -120,6 +120,14 @@ A session on the dashboard is a run of battles with breaks of no more than 90 mi
 - The replay format is undocumented and may change with a game update. Once the app is updated to support the new format, restart it and run `python -m wtbr rescan` to read the replays that failed, before the game deletes them.
 - The tool only reads files on disk and does not interfere with the game in any way.
 
+## Tests
+
+```bat
+python -m unittest
+```
+
+The tests use made-up replays and temporary folders, and need no network access. To also check the parser on your own replays, set the `WTBR_TEST_REPLAYS` environment variable to the replays folder first.
+
 ## Structure
 
 ```
@@ -135,4 +143,5 @@ wtbr/
   i18n.py       dashboard translation loading
   locales/      dashboard translations, en.json is the default and the example
   static/index.html  dashboard (no external libraries)
+tests/          automated tests, fake_replay.py makes the replays for them
 ```
