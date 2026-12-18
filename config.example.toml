@@ -15,6 +15,11 @@ port = 8787
 db_path = "wtbr.sqlite"
 log_file = "wtbr.log"
 
+# Daily database copies: where to keep them (empty = next to the database) and how many (0 = none).
+# Another disk or a cloud folder also protects from a disk failure.
+backup_dir = ""
+backup_keep = 7
+
 # Your account ID. Empty = the author of each replay (that is you for your own replays).
 my_user_id = ""
 

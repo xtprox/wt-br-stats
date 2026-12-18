@@ -21,6 +21,8 @@ class Config:
     host: str = "127.0.0.1"
     port: int = 8787
     db_path: str = str(ROOT / "wtbr.sqlite")
+    backup_dir: str = ""            # empty = next to the database
+    backup_keep: int = 7            # how many daily copies to keep, 0 = no daily copies
     my_user_id: str = ""            # empty = take the replay author
     language: str = "en"            # dashboard language: wtbr/locales/<language>.json
     names_language: str = "english"
@@ -39,5 +41,7 @@ def load(path=None):
     for attr in ("db_path", "log_file"):
         p = Path(os.path.expandvars(getattr(cfg, attr)))
         setattr(cfg, attr, str(p if p.is_absolute() else ROOT / p))
+    db_folder = Path(cfg.db_path).parent
+    cfg.backup_dir = str(ROOT / os.path.expandvars(cfg.backup_dir)) if cfg.backup_dir else str(db_folder)
     cfg.replays_dir = os.path.expandvars(cfg.replays_dir)
     return cfg
