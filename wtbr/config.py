@@ -22,6 +22,7 @@ class Config:
     port: int = 8787
     db_path: str = str(ROOT / "wtbr.sqlite")
     my_user_id: str = ""            # empty = take the replay author
+    language: str = "en"            # dashboard language: wtbr/locales/<language>.json
     names_language: str = "english"
     log_file: str = str(ROOT / "wtbr.log")
 

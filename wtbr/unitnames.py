@@ -5,7 +5,7 @@ import logging
 import urllib.request
 
 URL = "https://raw.githubusercontent.com/gszabi99/War-Thunder-Datamine/master/lang.vromfs.bin_u/lang/units.csv"
-COLUMNS = {"english": "<English>", "ukrainian": "<Ukrainian>", "russian": "<Russian>",
+COLUMNS = {"english": "<English>", "ukrainian": "<Ukrainian>",
            "german": "<German>", "french": "<French>", "polish": "<Polish>"}
 log = logging.getLogger(__name__)
 

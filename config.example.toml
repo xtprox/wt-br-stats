@@ -18,5 +18,9 @@ log_file = "wtbr.log"
 # Your account ID. Empty = the author of each replay (that is you for your own replays).
 my_user_id = ""
 
-# Language for vehicle names: english, ukrainian, russian, german, french, polish
+# Dashboard language: the name of a file in wtbr/locales without .json.
+# To add your own, copy en.json and translate it (see README).
+language = "en"
+
+# Language for vehicle names: english, ukrainian, german, french, polish
 names_language = "english"

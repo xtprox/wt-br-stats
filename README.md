@@ -1,90 +1,111 @@
 # wt-br-stats
 
-Статистика бойового рейтингу (БР) боїв War Thunder з файлів реплеїв.
+Battle rating (BR) statistics for War Thunder battles, taken from replay files.
 
-Застосунок раз на кілька хвилин перевіряє теку з реплеями (`.wrpl`), дістає з кожного нового бою сетапи всіх гравців і записує в SQLite:
+Every few minutes the app checks the replays folder (`.wrpl`), extracts the setups of all players from each new battle and stores them in SQLite:
 
-- твій БР (БР твого сетапу) і максимальний БР бою (найвищий БР сетапу серед усіх гравців);
-- різницю між ними: `0.0` (ти на топ БР), `+0.3`, `+0.7`, `+1.0` (повний аптір);
-- карту, режим, результат, скільки гравців мали вищий БР, твої знищення та смерті;
-- сетапи та статистику всіх гравців бою (таблиця `players`, на майбутнє).
+- your BR (the BR of your setup) and the maximum battle BR (the highest setup BR among all players);
+- the difference between them: `0.0` (you are top BR), `+0.3`, `+0.7`, `+1.0` (full uptier);
+- map, mode, result, how many players had a higher BR, your kills and deaths;
+- setups and statistics of every player in the battle (the `players` table, for future use).
 
-Дашборд відкривається на http://localhost:8787/ : графік розподілу (стовпці або кругова), розподіл по сесіях, таблиця сетапів і таблиця боїв з фільтрами за режимом, сетапом, датами й сесією.
+The dashboard opens at http://localhost:8787/ : a distribution chart (bars or pie), distribution by session, a table of setups, and a table of battles with filters by mode, setup, dates and session.
 
-Зовнішніх залежностей немає, лише стандартна бібліотека Python.
+There are no external dependencies, only the Python standard library.
 
-## Вимоги
+An open dashboard updates by itself within a few seconds of a new battle being saved, keeping the selected filters. New replays are looked for every `scan_interval_sec`.
 
-- Windows (на Linux теж працює, якщо вказати `replays_dir`).
-- Python 3.11 або новіший (`winget install Python.Python.3.12`).
-- У грі ввімкнено автозбереження повторів. Реплеї лежать у `%LOCALAPPDATA%\WarThunder\Replays`.
+At the top of the page you can choose the theme (system by default, light or dark) and the color scheme of the BR steps (green to red by default, or blue). The browser remembers both, along with the filters, the chart type and the sorting of the battles table. **Reset** clears the filters.
 
-## Запуск
+## Requirements
+
+- Windows (Linux also works if you set `replays_dir`).
+- Python 3.11 or newer (`winget install Python.Python.3.12`).
+- Replay autosave enabled in the game. Replays are stored in `%LOCALAPPDATA%\WarThunder\Replays`.
+
+## Running
 
 ```bat
 git clone <url> wt-br-stats
 cd wt-br-stats
-copy config.example.toml config.toml   :: необов'язково, без нього діють значення за замовчуванням
+copy config.example.toml config.toml   :: optional, defaults apply without it
 python -m wtbr run
 ```
 
-Потім відкрий http://localhost:8787/ . Під час першого запуску оброблюються всі реплеї з теки і завантажуються назви техніки з публічного датамайну (якщо інтернету немає, у таблицях будуть внутрішні ідентифікатори).
+Then open http://localhost:8787/ . The first run processes every replay in the folder and downloads vehicle names from the public datamine (without internet access, the tables show internal identifiers).
 
-Інші команди:
+Other commands:
 
-| Команда | Що робить |
+| Command | What it does |
 |---|---|
-| `python -m wtbr run` | сканер + дашборд (за замовчуванням) |
-| `python -m wtbr scan` | одноразово обробити нові реплеї і вийти |
-| `python -m wtbr names` | оновити назви техніки |
-| `run.bat` | запуск у фоні без вікна консолі (`pythonw`) |
+| `python -m wtbr run` | scanner + dashboard (default) |
+| `python -m wtbr scan` | process new replays once and exit |
+| `python -m wtbr names` | refresh vehicle names |
+| `run.bat` | run in a separate console window; closing it stops the app |
 
-Гра зберігає лише останні ~100 реплеїв і старіші видаляє, а в базі бої лишаються назавжди.
+The game keeps only the last ~100 replays and deletes older ones, but battles stay in the database forever.
 
-Лог пишеться у `wtbr.log`, база у `wtbr.sqlite` поруч із проєктом.
+The log is written to `wtbr.log` and the database to `wtbr.sqlite`, both next to the project.
 
-### Автозапуск
+### Autostart
 
-Найпростіше: ярлик на `run.bat` у теці автозавантаження (`Win+R` → `shell:startup`). Або Планувальник завдань: тригер «При вході в систему», дія `pythonw.exe` з аргументами `-m wtbr run` і робочою текою проєкту.
+The simplest way: a shortcut to `run.bat` in the startup folder (`Win+R` → `shell:startup`). Or use Task Scheduler: trigger "At log on", action `pythonw.exe` with the arguments `-m wtbr run` and the project folder as the working directory.
 
-## Налаштування
+## Configuration
 
-Усі ключі в `config.toml` необов'язкові, див. `config.example.toml`:
+All keys in `config.toml` are optional, see `config.example.toml`:
 
-| Ключ | За замовчуванням | |
+| Key | Default | |
 |---|---|---|
-| `replays_dir` | `%LOCALAPPDATA%\WarThunder\Replays` | тека з реплеями |
-| `scan_interval_sec` | `150` | як часто перевіряти теку |
-| `host`, `port` | `127.0.0.1`, `8787` | адреса дашборда |
-| `db_path` | `wtbr.sqlite` | база SQLite |
-| `my_user_id` | автор реплею | твій ID акаунта |
-| `names_language` | `english` | мова назв техніки |
+| `replays_dir` | `%LOCALAPPDATA%\WarThunder\Replays` | replays folder |
+| `scan_interval_sec` | `150` | how often to check the folder |
+| `host`, `port` | `127.0.0.1`, `8787` | dashboard address |
+| `db_path` | `wtbr.sqlite` | SQLite database |
+| `my_user_id` | replay author | your account ID |
+| `language` | `en` | dashboard language, a file name from `wtbr/locales` without `.json` |
+| `names_language` | `english` | vehicle name language: `english`, `ukrainian`, `german`, `french`, `polish` |
 
-## Як це працює
+### Dashboard translations
 
-Клієнтський реплей (`.wrpl`) має заголовок, потік пакетів бою і в кінці блок результатів у форматі Gaijin BLK (бінарний FAT). Зсув цього блоку записаний у заголовку за адресою `0x2AC`; поки бій триває, там `0`, тому незавершені файли пропускаються і перевіряються знову пізніше.
+The dashboard is in English by default. All of its text is in `wtbr/locales/en.json`, which also serves as the example for other languages. To add your own:
 
-У блоці результатів є `uiScriptsData.playersInfo`: для кожного гравця нікнейм, ID, команда, нація, повний сетап (`crafts_info`) і `mrank`, тобто economic rank сетапу. БР = `mrank / 3 + 1`. Максимальний `mrank` серед гравців дає БР бою, різниця з твоїм `mrank` (0..3) дає крок аптіру.
+1. Copy `wtbr/locales/en.json` to a file named after your language code, for example `wtbr/locales/de.json` or `pt-BR.json`.
+2. Translate the values. Keep the keys and the placeholders in braces, such as `{n}` or `{file}`. Save the file as UTF-8.
+3. Set `language = "de"` in `config.toml` and restart the app.
 
-Сетап визначається за складом техніки, тож якщо ти поміняв хоч одну машину, це новий сетап. Сетапам можна дати свої назви прямо в таблиці на дашборді.
+After that, edits to the file show up when you reload the page. Missing keys are shown in English. If the file is missing or is not valid JSON, the whole dashboard stays in English and the reason is written to `wtbr.log`.
 
-Сесія на дашборді: бої, між якими перерва не більше 90 хвилин.
+`battles_count` holds plural forms. `other` is required; add the forms your language uses: `zero`, `one`, `two`, `few`, `many`. For example, Polish needs `one`, `few`, `many` and `other`.
 
-## Обмеження
+Vehicle names are set separately with `names_language`. Russian (`ru`) is not supported.
 
-- Читаються лише реплеї, що мають блок результатів. Буває, що гра пише його без сетапів гравців; такі файли позначаються як `skipped` (таблиця `files`).
-- Формат реплеїв недокументований і може змінитися з оновленням гри.
-- Інструмент лише читає файли на диску, у гру нічого не втручається.
+## How it works
 
-## Структура
+A client replay (`.wrpl`) has a header, a stream of battle packets and, at the end, a results block in the Gaijin BLK format (binary FAT). The offset of this block is stored in the header at `0x2AC`; while the battle is running it is `0`, so unfinished files are skipped and checked again later.
+
+The results block contains `uiScriptsData.playersInfo`: for each player, the nickname, ID, team, nation, full setup (`crafts_info`) and `mrank`, the economic rank of the setup. BR = `mrank / 3 + 1`. The maximum `mrank` among the players gives the battle BR, and the difference from your `mrank` (0..3) gives the uptier step.
+
+A setup is identified by its vehicles, so changing even one vehicle makes it a new setup. You can give setups your own names directly in the dashboard table.
+
+A session on the dashboard is a run of battles with breaks of no more than 90 minutes between them.
+
+## Limitations
+
+- Only replays with a results block can be read. Sometimes the game writes it without player setups; such files are marked as `skipped` (the `files` table).
+- The replay format is undocumented and may change with a game update.
+- The tool only reads files on disk and does not interfere with the game in any way.
+
+## Structure
 
 ```
 wtbr/
-  blk.py        читання бінарного BLK (FAT)
-  replay.py     розбір .wrpl і розрахунок БР
+  blk.py        binary BLK (FAT) reader
+  replay.py     .wrpl parsing and BR calculation
   db.py         SQLite: files, battles, players, setups, unit_names, meta
-  scanner.py    періодичне сканування теки
-  server.py     HTTP-сервер: / та /api/data, /api/scan, /api/setups/<key>
-  unitnames.py  назви техніки з датамайну
-  static/index.html  дашборд (без зовнішніх бібліотек)
+  scanner.py    periodic folder scan
+  server.py     HTTP server: / and /api/data, /api/status, /api/scan, /api/setups/<key>
+  unitnames.py  vehicle names from the datamine
+  i18n.py       dashboard translation loading
+  locales/      dashboard translations, en.json is the default and the example
+  static/index.html  dashboard (no external libraries)
 ```

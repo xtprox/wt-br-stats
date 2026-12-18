@@ -1,9 +1,19 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>War Thunder: БР боїв</title>
+<title data-i18n="title"></title>
+<script>
+// runs before the first paint, so the page never flashes the wrong theme
+const darkMedia = matchMedia("(prefers-color-scheme: dark)");
+let theme = localStorage.getItem("theme");
+if (theme !== "light" && theme !== "dark") theme = "system";
+function applyTheme() {
+  document.documentElement.dataset.theme = theme === "system" ? (darkMedia.matches ? "dark" : "light") : theme;
+}
+applyTheme();
+</script>
 <style>
 :root {
   color-scheme: light;
@@ -12,15 +22,16 @@
   --s0: #84b9f3; --s1: #338ced; --s2: #1b64be; --s3: #0e3d7e;
   --win: #006c10; --loss: #c0392b; --accent: #257de0;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --surface-0: #111111; --surface-1: #191919; --border: #2c2c2c;
-    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #262626;
-    --s0: #b6d5f8; --s1: #6aabf1; --s2: #257de0; --s3: #1757ac;
-    --win: #3ccf55; --loss: #eb6263; --accent: #338ced;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #111111; --surface-1: #191919; --border: #2c2c2c;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #262626;
+  --s0: #b6d5f8; --s1: #6aabf1; --s2: #257de0; --s3: #1757ac;
+  --win: #3ccf55; --loss: #eb6263; --accent: #338ced;
 }
+/* step colors --s0..--s3: the blue scheme is above, "burn" goes from green to red */
+:root[data-colors="burn"] { --s0: #3aa75f; --s1: #f0c330; --s2: #ea7317; --s3: #b3261e; }
+:root[data-theme="dark"][data-colors="burn"] { --s0: #4cb36c; --s1: #f0cb52; --s2: #ee8434; --s3: #d13f3f; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--surface-0); color: var(--text-primary);
   font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -70,20 +81,26 @@ td.wrap { white-space: normal; min-width: 220px; }
 </head>
 <body>
 <header>
-  <h1>War Thunder: БР боїв</h1>
+  <h1 data-i18n="title"></h1>
   <span class="muted" id="status"></span>
-  <button id="scan">Перевірити реплеї зараз</button>
+  <button id="scan" data-i18n="scan_now"></button>
+  <label class="muted"><span data-i18n="theme"></span>
+    <select id="theme"><option value="system" data-i18n="theme_system"></option><option value="light" data-i18n="theme_light"></option><option value="dark" data-i18n="theme_dark"></option></select>
+  </label>
+  <label class="muted"><span data-i18n="colors"></span>
+    <select id="colors"><option value="burn" data-i18n="colors_burn"></option><option value="blue" data-i18n="colors_blue"></option></select>
+  </label>
 </header>
 <main>
-  <section class="card filters" aria-label="Фільтри">
-    <label>Режим
-      <select id="f-mode"><option value="">усі</option><option value="ground">наземні</option><option value="air">авіація</option><option value="naval">флот</option></select>
+  <section class="card filters" data-i18n-label="filters">
+    <label><span data-i18n="filter_mode"></span>
+      <select id="f-mode"><option value="" data-i18n="filter_all"></option><option value="ground" data-i18n="mode_ground"></option><option value="air" data-i18n="mode_air"></option><option value="naval" data-i18n="mode_naval"></option></select>
     </label>
-    <label>Сетап <select id="f-setup"></select></label>
-    <label>Від <input type="date" id="f-from"></label>
-    <label>До <input type="date" id="f-to"></label>
-    <label>Сесія (перерва між боями > 90 хв) <select id="f-session"></select></label>
-    <button id="f-reset">Скинути</button>
+    <label><span data-i18n="filter_setup"></span> <select id="f-setup"></select></label>
+    <label><span data-i18n="filter_from"></span> <input type="date" id="f-from"></label>
+    <label><span data-i18n="filter_to"></span> <input type="date" id="f-to"></label>
+    <label><span data-i18n="filter_session"></span> <select id="f-session"></select></label>
+    <button id="f-reset" data-i18n="filter_reset"></button>
   </section>
 
   <section class="tiles" id="tiles"></section>
@@ -91,43 +108,75 @@ td.wrap { white-space: normal; min-width: 220px; }
   <section class="row2">
     <div class="card">
       <div class="chart-head">
-        <h2>Розподіл: на скільки БР бою вищий за твій</h2>
-        <div class="seg" role="group" aria-label="Тип графіка">
-          <button data-kind="bar" aria-pressed="true">Стовпці</button><button data-kind="pie" aria-pressed="false">Кругова</button>
+        <h2 data-i18n="dist_title"></h2>
+        <div class="seg" role="group" data-i18n-label="chart_type">
+          <button data-kind="bar" aria-pressed="true" data-i18n="chart_bars"></button><button data-kind="pie" aria-pressed="false" data-i18n="chart_pie"></button>
         </div>
       </div>
       <div id="dist"></div>
     </div>
     <div class="card">
-      <div class="chart-head"><h2>По сесіях</h2><span class="muted" id="sess-note"></span></div>
+      <div class="chart-head"><h2 data-i18n="sessions_title"></h2><span class="muted" id="sess-note"></span></div>
       <div id="sessions"></div>
       <div class="legend" id="legend"></div>
     </div>
   </section>
 
   <section class="card">
-    <h2>Сетапи</h2>
+    <h2 data-i18n="setups_title"></h2>
     <div class="scroll"><table id="setups"></table></div>
   </section>
 
   <section class="card">
-    <h2>Бої</h2>
+    <h2 data-i18n="battles_title"></h2>
     <div class="scroll"><table id="battles"></table></div>
   </section>
 </main>
 <div id="tip" role="tooltip"></div>
 
 <script>
-const STEPS = ["0.0", "+0.3", "+0.7", "+1.0"];
-const STEP_TEXT = ["ти на топ БР", "+0.3", "+0.7", "+1.0 (повний аптір)"];
-const COLORS = () => [0,1,2,3].map(i => getComputedStyle(document.documentElement).getPropertyValue("--s" + i).trim());
-const RESULT = {win: "перемога", loss: "поразка", unknown: "-"};
-const COUNTRY = {usa:"США", germany:"Німеччина", ussr:"СРСР", britain:"Британія", japan:"Японія", china:"Китай",
-  italy:"Італія", france:"Франція", sweden:"Швеція", israel:"Ізраїль"};
-let DATA = {battles: [], setups: [], names: {}, meta: {}};
-let chartKind = "bar";
-const $ = s => document.querySelector(s);
+// ---- translations: the server fills this in from wtbr/locales/<language>.json ----
+const LOCALE = /*LOCALE*/null;
+const TEXT = LOCALE.strings, PLURAL = new Intl.PluralRules(LOCALE.lang);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// tr() returns plain text, t() is the same escaped for use inside HTML
+function tr(key, vars = {}) {
+  let s = TEXT[key];
+  if (typeof s === "object") s = s[PLURAL.select(vars.n)] ?? s.other;
+  return s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+}
+const t = (key, vars) => esc(tr(key, vars));
+const trOr = (key, fallback) => key in TEXT ? tr(key) : fallback;
+document.documentElement.lang = LOCALE.lang;
+document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = tr(el.dataset.i18n));
+document.querySelectorAll("[data-i18n-label]").forEach(el => el.setAttribute("aria-label", tr(el.dataset.i18nLabel)));
+
+const STEPS = ["0.0", "+0.3", "+0.7", "+1.0"];
+const STEP_TEXT = [tr("step_top_br"), "+0.3", "+0.7", tr("step_full_uptier")];
+// text colors that stay readable on each step color
+const STEP_INK = {burn: ["#191919", "#191919", "#191919", "#fff"], blue: ["#0e2a52", "#0e2a52", "#fff", "#fff"]};
+let scheme = localStorage.getItem("colors");
+if (!(scheme in STEP_INK)) scheme = "burn";
+document.documentElement.dataset.colors = scheme;
+const COLORS = () => [0,1,2,3].map(i => getComputedStyle(document.documentElement).getPropertyValue("--s" + i).trim());
+const countryName = c => trOr("country_" + c, c);
+let DATA = {battles: [], setups: [], names: {}, meta: {}};
+const $ = s => document.querySelector(s);
+
+// ---- remembered view: filters, chart type and sorting, kept in this browser ----
+const FILTERS = ["mode", "setup", "from", "to", "session"];
+let view = {};
+try { view = JSON.parse(localStorage.getItem("view")) || {}; } catch { /* damaged value, use defaults */ }
+function saveView(changes) {
+  Object.assign(view, changes);
+  localStorage.setItem("view", JSON.stringify(view));
+}
+function restoreFilter(name) {
+  const el = $("#f-" + name);
+  el.value = view[name] || "";
+  if (el.selectedIndex === -1) el.value = "";   // the saved option no longer exists
+}
+let chartKind = view.chart === "pie" ? "pie" : "bar";
 const unitName = u => DATA.names[u] || u;
 const pct = (a, b) => b ? Math.round(a * 100 / b) + "%" : "-";
 const setupByKey = () => Object.fromEntries(DATA.setups.map(s => [s.key, s]));
@@ -135,18 +184,18 @@ function setupLabel(s) {
   if (!s) return "?";
   if (s.alias) return s.alias;
   const top = s.units.slice(0, 3).map(u => unitName(u.unit)).join(", ");
-  return `${COUNTRY[s.country] || s.country} ${s.br.toFixed(1)} · ${top}${s.units.length > 3 ? "…" : ""}`;
+  return `${countryName(s.country)} ${s.br.toFixed(1)} · ${top}${s.units.length > 3 ? "…" : ""}`;
 }
 function stepIndex(b) { return Math.max(0, Math.min(3, b.delta_steps)); }
 
 // ---- sessions: battles separated by more than 90 minutes ----
 function withSessions(battles) {
-  let sid = 0, prev = null;
+  let sid = 0, start = null, prev = null;
   return battles.map(b => {
     const t = new Date(b.started_at.replace(" ", "T")).getTime();
-    if (prev === null || t - prev > 90 * 60 * 1000) sid++;
+    if (prev === null || t - prev > 90 * 60 * 1000) { sid++; start = b.started_at; }
     prev = t + (b.time_played || 0) * 1000;
-    return {...b, session: sid};
+    return {...b, session: sid, session_start: start};
   });
 }
 
@@ -155,21 +204,20 @@ function filtered() {
         to = $("#f-to").value, sess = $("#f-session").value;
   return ALL.filter(b => (!mode || b.mode === mode) && (!setup || b.setup_key === setup)
     && (!from || b.started_at.slice(0, 10) >= from) && (!to || b.started_at.slice(0, 10) <= to)
-    && (!sess || String(b.session) === sess));
+    && (!sess || b.session_start === sess));
 }
 let ALL = [];
 
 function fillFilters() {
-  const keep = $("#f-setup").value, keepS = $("#f-session").value;
   const sk = setupByKey();
-  $("#f-setup").innerHTML = '<option value="">усі</option>' + DATA.setups.filter(s => s.battles)
+  $("#f-setup").innerHTML = '<option value="">' + t("filter_all") + '</option>' + DATA.setups.filter(s => s.battles)
     .map(s => `<option value="${s.key}">${esc(setupLabel(s))} (${s.battles})</option>`).join("");
-  $("#f-setup").value = keep;
+  restoreFilter("setup");
   const sessions = {};
   ALL.forEach(b => { (sessions[b.session] ||= []).push(b); });
-  $("#f-session").innerHTML = '<option value="">усі</option>' + Object.entries(sessions).reverse()
-    .map(([id, bs]) => `<option value="${id}">${bs[0].started_at.slice(0, 16)} (${bs.length})</option>`).join("");
-  $("#f-session").value = keepS;
+  $("#f-session").innerHTML = '<option value="">' + t("filter_all") + '</option>' + Object.entries(sessions).reverse()
+    .map(([, bs]) => `<option value="${bs[0].session_start}">${bs[0].started_at.slice(0, 16)} (${bs.length})</option>`).join("");
+  restoreFilter("session");
 }
 
 // ---- tooltip ----
@@ -197,43 +245,43 @@ function swatch(i) { return `<i class="sw" style="background:${COLORS()[i]}"></i
 
 function drawDist(bs) {
   const el = $("#dist"), c = counts(bs), n = bs.length, col = COLORS();
-  if (!n) { el.innerHTML = '<div class="empty">Немає боїв для цього фільтра</div>'; return; }
+  if (!n) { el.innerHTML = '<div class="empty">' + t("no_battles") + '</div>'; return; }
   if (chartKind === "bar") {
     const W = 460, H = 260, pl = 34, pr = 10, pt = 22, pb = 40, iw = W - pl - pr, ih = H - pt - pb;
     const max = Math.max(...c), nice = Math.max(1, Math.ceil(max / 5) * 5 || 1), slot = iw / 4, bw = Math.min(64, slot * 0.6);
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Розподіл боїв за різницею БР">`;
-    for (let t = 0; t <= 5; t++) {
-      const v = nice * t / 5, y = pt + ih - ih * v / nice;
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t("dist_label")}">`;
+    for (let k = 0; k <= 5; k++) {
+      const v = nice * k / 5, y = pt + ih - ih * v / nice;
       s += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--grid)"/>`;
       s += `<text x="${pl - 6}" y="${y + 4}" text-anchor="end">${Math.round(v)}</text>`;
     }
     c.forEach((v, i) => {
       const x = pl + slot * i + (slot - bw) / 2, h = ih * v / nice, y = pt + ih - h, r = Math.min(4, h / 2);
       const path = h > 0 ? `M${x},${pt + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${pt + ih} Z` : "";
-      const t = `${swatch(i)}<b>${STEP_TEXT[i]}</b><br>${v} боїв · ${pct(v, n)}`;
-      s += `<g class="hitgroup" data-tip="${esc(t)}"><rect class="hit" x="${pl + slot * i}" y="${pt}" width="${slot}" height="${ih}"/>`;
+      const html = `${swatch(i)}<b>${esc(STEP_TEXT[i])}</b><br>${t("battles_count", {n: v})} · ${pct(v, n)}`;
+      s += `<g class="hitgroup" data-tip="${esc(html)}"><rect class="hit" x="${pl + slot * i}" y="${pt}" width="${slot}" height="${ih}"/>`;
       if (path) s += `<path class="mark" d="${path}" fill="${col[i]}"/>`;
       s += `<text class="val" x="${x + bw / 2}" y="${y - 6}" text-anchor="middle">${v} · ${pct(v, n)}</text></g>`;
       s += `<text x="${pl + slot * i + slot / 2}" y="${H - pb + 18}" text-anchor="middle">${STEPS[i]}</text>`;
     });
-    s += `<text x="${pl + iw / 2}" y="${H - 4}" text-anchor="middle">БР бою мінус твій БР</text></svg>`;
+    s += `<text x="${pl + iw / 2}" y="${H - 4}" text-anchor="middle">${t("dist_axis")}</text></svg>`;
     el.innerHTML = s;
   } else {
     const W = 460, H = 260, cx = 130, cy = 130, R = 110, r0 = 62;
-    let a = -Math.PI / 2, s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Розподіл боїв за різницею БР">`;
+    let a = -Math.PI / 2, s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t("dist_label")}">`;
     c.forEach((v, i) => {
       if (!v) return;
       const da = v / n * Math.PI * 2, a2 = a + da, big = da > Math.PI ? 1 : 0;
       const p = (rr, ang) => `${cx + rr * Math.cos(ang)},${cy + rr * Math.sin(ang)}`;
-      const t = `${swatch(i)}<b>${STEP_TEXT[i]}</b><br>${v} боїв · ${pct(v, n)}`;
+      const html = `${swatch(i)}<b>${esc(STEP_TEXT[i])}</b><br>${t("battles_count", {n: v})} · ${pct(v, n)}`;
       const d = v === n
         ? `M${cx - R},${cy} a${R},${R} 0 1,0 ${2 * R},0 a${R},${R} 0 1,0 ${-2 * R},0 M${cx - r0},${cy} a${r0},${r0} 0 1,1 ${2 * r0},0 a${r0},${r0} 0 1,1 ${-2 * r0},0`
         : `M${p(R, a)} A${R},${R} 0 ${big},1 ${p(R, a2)} L${p(r0, a2)} A${r0},${r0} 0 ${big},0 ${p(r0, a)} Z`;
-      s += `<path class="mark" data-tip="${esc(t)}" d="${d}" fill="${col[i]}" fill-rule="evenodd" stroke="var(--surface-1)" stroke-width="2"/>`;
+      s += `<path class="mark" data-tip="${esc(html)}" d="${d}" fill="${col[i]}" fill-rule="evenodd" stroke="var(--surface-1)" stroke-width="2"/>`;
       a = a2;
     });
     s += `<text class="val" x="${cx}" y="${cy - 2}" text-anchor="middle" style="font-size:22px">${n}</text>`;
-    s += `<text x="${cx}" y="${cy + 16}" text-anchor="middle">боїв</text>`;
+    s += `<text x="${cx}" y="${cy + 16}" text-anchor="middle">${t("chart_battles")}</text>`;
     c.forEach((v, i) => {
       const y = 62 + i * 38;
       s += `<rect x="270" y="${y - 10}" width="12" height="12" rx="2" fill="${col[i]}"/>`;
@@ -249,11 +297,11 @@ function drawSessions(bs) {
   const groups = {};
   bs.forEach(b => { (groups[b.session] ||= []).push(b); });
   const ids = Object.keys(groups).map(Number).sort((a, b) => a - b).slice(-30);
-  $("#sess-note").textContent = ids.length ? `останні ${ids.length}, частка боїв` : "";
-  if (!ids.length) { el.innerHTML = '<div class="empty">Немає боїв для цього фільтра</div>'; return; }
+  $("#sess-note").textContent = ids.length ? tr("sessions_note", {n: ids.length}) : "";
+  if (!ids.length) { el.innerHTML = '<div class="empty">' + t("no_battles") + '</div>'; return; }
   const W = 760, H = 280, pl = 40, pr = 10, pt = 14, pb = 50, iw = W - pl - pr, ih = H - pt - pb;
   const slot = iw / Math.max(ids.length, 6), bw = Math.min(40, slot * 0.7);
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Розподіл різниці БР по сесіях">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t("sessions_label")}">`;
   [0, 25, 50, 75, 100].forEach(v => {
     const y = pt + ih - ih * v / 100;
     s += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${pl - 6}" y="${y + 4}" text-anchor="end">${v}%</text>`;
@@ -261,9 +309,9 @@ function drawSessions(bs) {
   ids.forEach((id, k) => {
     const g = groups[id], c = counts(g), n = g.length, x = pl + slot * k + (slot - bw) / 2;
     let y = pt + ih;
-    const rows = c.map((v, i) => `${swatch(i)}${STEP_TEXT[i]}: <b>${v}</b> (${pct(v, n)})`).reverse().join("<br>");
-    const t = `<b>${g[0].started_at.slice(0, 16)}</b> · ${n} боїв<br>${rows}`;
-    s += `<g class="hitgroup" data-tip="${esc(t)}"><rect class="hit" x="${pl + slot * k}" y="${pt}" width="${slot}" height="${ih}"/>`;
+    const rows = c.map((v, i) => `${swatch(i)}${esc(STEP_TEXT[i])}: <b>${v}</b> (${pct(v, n)})`).reverse().join("<br>");
+    const html = `<b>${g[0].started_at.slice(0, 16)}</b> · ${t("battles_count", {n})}<br>${rows}`;
+    s += `<g class="hitgroup" data-tip="${esc(html)}"><rect class="hit" x="${pl + slot * k}" y="${pt}" width="${slot}" height="${ih}"/>`;
     const segs = c.map((v, i) => ({v, i})).filter(o => o.v);
     segs.forEach((o, j) => {
       const h = ih * o.v / n, top = j === segs.length - 1;
@@ -275,31 +323,31 @@ function drawSessions(bs) {
     if (ids.length <= 12 || k % Math.ceil(ids.length / 12) === 0)
       s += `<text x="${pl + slot * k + slot / 2}" y="${pt + ih + 30}" text-anchor="middle">${g[0].started_at.slice(5, 10).replace("-", ".")}</text>`;
   });
-  s += `<text x="${pl - 6}" y="${pt + ih + 14}" text-anchor="end">боїв</text></svg>`;
+  s += `<text x="${pl - 6}" y="${pt + ih + 14}" text-anchor="end">${t("chart_battles")}</text></svg>`;
   el.innerHTML = s;
   bindTips(el);
-  $("#legend").innerHTML = STEPS.map((t, i) => `<span>${swatch(i)}${STEP_TEXT[i]}</span>`).join("");
+  $("#legend").innerHTML = STEP_TEXT.map((s, i) => `<span>${swatch(i)}${esc(s)}</span>`).join("");
 }
 
 function drawTiles(bs) {
   const n = bs.length, c = counts(bs), wins = bs.filter(b => b.result === "win").length,
         known = bs.filter(b => b.result !== "unknown").length;
   const avg = n ? (bs.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2) : "-";
-  const tiles = [[n, "боїв"], [pct(c[0], n), "ти на топ БР"], [pct(c[3], n), "повний аптір +1.0"],
-                 [n ? "+" + avg : "-", "середній аптір"], [pct(wins, known), "перемог (де відомо)"]];
-  $("#tiles").innerHTML = tiles.map(([v, l]) => `<div class="card tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  const tiles = [[n, "tile_battles"], [pct(c[0], n), "tile_top_br"], [pct(c[3], n), "tile_full_uptier"],
+                 [n ? "+" + avg : "-", "tile_avg_uptier"], [pct(wins, known), "tile_wins"]];
+  $("#tiles").innerHTML = tiles.map(([v, l]) => `<div class="card tile"><div class="v">${v}</div><div class="l">${t(l)}</div></div>`).join("");
 }
 
 function drawSetups(bs) {
   const sk = setupByKey(), by = {};
   bs.forEach(b => { (by[b.setup_key] ||= []).push(b); });
   const rows = Object.entries(by).sort((a, b) => b[1].length - a[1].length);
-  let h = `<thead><tr><th>Сетап</th><th>Назва (можна змінити)</th><th class="num">Боїв</th>` +
-    STEPS.map((s, i) => `<th class="num">${swatch(i)}${s}</th>`).join("") + `<th class="num">Сер. аптір</th><th class="num">Перемог</th><th>Техніка</th></tr></thead><tbody>`;
+  let h = `<thead><tr><th>${t("setups_setup")}</th><th>${t("setups_name")}</th><th class="num">${t("setups_battles")}</th>` +
+    STEPS.map((s, i) => `<th class="num">${swatch(i)}${s}</th>`).join("") + `<th class="num">${t("setups_avg_uptier")}</th><th class="num">${t("setups_wins")}</th><th>${t("setups_vehicles")}</th></tr></thead><tbody>`;
   rows.forEach(([key, g]) => {
     const s = sk[key], c = counts(g), n = g.length, wins = g.filter(b => b.result === "win").length,
           known = g.filter(b => b.result !== "unknown").length;
-    h += `<tr><td>${esc(COUNTRY[s?.country] || s?.country)} ${s ? s.br.toFixed(1) : ""}</td>
+    h += `<tr><td>${esc(countryName(s?.country))} ${s ? s.br.toFixed(1) : ""}</td>
       <td><input class="alias" data-key="${key}" value="${esc(s?.alias || "")}" placeholder="${esc(setupLabel({...s, alias: null}))}"></td>
       <td class="num">${n}</td>${c.map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("")}
       <td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td>
@@ -314,60 +362,103 @@ function drawSetups(bs) {
   }));
 }
 
-let sortCol = "started_at", sortDir = -1;
+let sortCol = view.sortCol || "started_at", sortDir = view.sortDir || -1;
 function drawBattles(bs) {
   const sk = setupByKey(), col = COLORS();
-  const cols = [["started_at", "Дата"], ["level", "Карта"], ["mode", "Режим"], ["setup_key", "Сетап"],
-    ["my_br", "Твій БР", 1], ["battle_br", "БР бою", 1], ["delta_steps", "Різниця", 1],
-    ["players_above", "Гравців вище", 1], ["result", "Результат"], ["my_kills", "Знищено", 1], ["my_deaths", "Смертей", 1]];
+  const cols = [["started_at", "battles_date"], ["level", "battles_map"], ["mode", "battles_mode"], ["setup_key", "battles_setup"],
+    ["my_br", "battles_my_br", 1], ["battle_br", "battles_battle_br", 1], ["delta_steps", "battles_difference", 1],
+    ["players_above", "battles_players_above", 1], ["result", "battles_result"], ["my_kills", "battles_kills", 1], ["my_deaths", "battles_deaths", 1]];
   const rows = [...bs].sort((a, b) => (a[sortCol] > b[sortCol] ? 1 : a[sortCol] < b[sortCol] ? -1 : 0) * sortDir);
-  let h = "<thead><tr>" + cols.map(([k, t, num]) => `<th data-k="${k}" class="${num ? "num" : ""}">${t}${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>";
+  let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th data-k="${k}" class="${num ? "num" : ""}">${t(title)}${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(b => {
     const i = stepIndex(b);
     h += `<tr title="${esc(b.file)}"><td>${b.started_at.slice(0, 16)}</td><td>${esc(b.level.replace(/^avg_/, ""))}</td>
-      <td>${{ground: "наземний", air: "авіа", naval: "флот"}[b.mode] || b.mode}</td><td>${esc(setupLabel(sk[b.setup_key]))}</td>
+      <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td>${esc(setupLabel(sk[b.setup_key]))}</td>
       <td class="num">${b.my_br.toFixed(1)}</td><td class="num">${b.battle_min_br.toFixed(1)}-${b.battle_br.toFixed(1)}</td>
-      <td class="num"><span class="pill" style="background:${col[i]};color:${i < 2 ? "#0e2a52" : "#fff"}">${b.delta}</span></td>
+      <td class="num"><span class="pill" style="background:${col[i]};color:${STEP_INK[scheme][i]}">${b.delta}</span></td>
       <td class="num">${b.players_above} / ${b.players_count}</td>
-      <td class="${b.result}">${RESULT[b.result] || b.result}</td><td class="num">${b.my_kills}</td><td class="num">${b.my_deaths}</td></tr>`;
+      <td class="${b.result}">${esc(trOr("result_" + b.result, b.result))}</td><td class="num">${b.my_kills}</td><td class="num">${b.my_deaths}</td></tr>`;
   });
   $("#battles").innerHTML = h + "</tbody>";
   $("#battles").querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
-    const k = th.dataset.k; sortDir = sortCol === k ? -sortDir : -1; sortCol = k; drawBattles(filtered());
+    const k = th.dataset.k; sortDir = sortCol === k ? -sortDir : -1; sortCol = k; saveView({sortCol, sortDir}); drawBattles(filtered());
   }));
 }
 
 function render() {
   const bs = filtered();
   drawTiles(bs); drawDist(bs); drawSessions(bs); drawSetups(bs); drawBattles(bs);
+  drawStatus();
+}
+
+function drawStatus() {
   const m = DATA.meta;
-  $("#status").textContent = `Останній файл: ${m.last_file || "-"} · перевірено: ${m.last_scan || "-"}`;
+  $("#status").textContent = tr("status", {file: m.last_file || "-", time: m.last_scan || "-"});
 }
 
 async function load() {
   const r = await fetch("/api/data");
   DATA = await r.json();
   ALL = withSessions(DATA.battles);
+  hideTip();
   fillFilters();
   render();
 }
 
-["#f-mode", "#f-setup", "#f-from", "#f-to", "#f-session"].forEach(s => $(s).addEventListener("change", render));
-$("#f-reset").addEventListener("click", () => {
-  ["#f-mode", "#f-setup", "#f-from", "#f-to", "#f-session"].forEach(s => $(s).value = ""); render();
+// ---- auto refresh: ask for the data version often, reload the data only when it changes ----
+const POLL_MS = 5000;
+const editingAlias = () => [...document.querySelectorAll(".alias")].some(i => i.value !== i.defaultValue);
+async function poll() {
+  try {
+    const s = await (await fetch("/api/status")).json();
+    if (s.version !== DATA.version && !editingAlias()) await load();
+    else { DATA.meta = s.meta; drawStatus(); }
+  } catch { /* the app is stopped or restarting, try again later */ }
+}
+async function pollForever() {
+  await poll();
+  setTimeout(pollForever, POLL_MS);
+}
+
+FILTERS.forEach(f => {
+  restoreFilter(f);
+  $("#f-" + f).addEventListener("change", e => { saveView({[f]: e.target.value}); render(); });
 });
+$("#f-reset").addEventListener("click", () => {
+  saveView(Object.fromEntries(FILTERS.map(f => [f, ""])));
+  FILTERS.forEach(restoreFilter);
+  render();
+});
+$("#colors").value = scheme;
+$("#colors").addEventListener("change", e => {
+  scheme = e.target.value;
+  localStorage.setItem("colors", scheme);
+  document.documentElement.dataset.colors = scheme;
+  render();
+});
+const markChartKind = () => document.querySelectorAll(".seg button")
+  .forEach(x => x.setAttribute("aria-pressed", x.dataset.kind === chartKind));
+markChartKind();
 document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
   chartKind = b.dataset.kind;
-  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  saveView({chart: chartKind});
+  markChartKind();
   drawDist(filtered());
 }));
 $("#scan").addEventListener("click", async () => {
   $("#scan").disabled = true;
   try { await fetch("/api/scan", {method: "POST"}); await load(); } finally { $("#scan").disabled = false; }
 });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-load();
-setInterval(load, 60000);
+$("#theme").value = theme;
+$("#theme").addEventListener("change", e => {
+  theme = e.target.value;
+  localStorage.setItem("theme", theme);
+  applyTheme();
+  render();
+});
+darkMedia.addEventListener("change", () => { applyTheme(); render(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+pollForever();
 </script>
 </body>
 </html>

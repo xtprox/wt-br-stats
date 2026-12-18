@@ -91,6 +91,12 @@ class Database:
         with self.connect() as c:
             return {r["key"]: r["value"] for r in c.execute("SELECT key, value FROM meta")}
 
+    def version(self):
+        """Changes whenever a battle is saved (ids are never reused) or vehicle names are first loaded."""
+        with self.connect() as c:
+            return "%d-%d" % tuple(c.execute("SELECT (SELECT COALESCE(MAX(id), 0) FROM battles), "
+                                             "(SELECT COUNT(*) FROM unit_names)").fetchone())
+
     # --- battles -----------------------------------------------------------
     def save_battle(self, b):
         key = setup_key(b["country"], b["mode"], b["units"])

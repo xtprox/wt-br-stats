@@ -1,14 +1,24 @@
 """Local HTTP server for the dashboard and its JSON API."""
 import json
 import logging
+import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import urlparse
 
+from . import i18n
+
 log = logging.getLogger(__name__)
 
 
-def make_handler(db, scanner):
+def render_page(template, language):
+    lang, strings = i18n.load(language)
+    # "<" is escaped so that a translation cannot close the script tag
+    data = json.dumps({"lang": lang, "strings": strings}).replace("<", "\\u003c")
+    return template.replace(b"/*LOCALE*/null", data.encode("ascii"))
+
+
+def make_handler(db, scanner, language):
     page = resources.files("wtbr").joinpath("static/index.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
@@ -30,12 +40,15 @@ def make_handler(db, scanner):
         def do_GET(self):
             path = urlparse(self.path).path
             if path in ("/", "/index.html"):
-                return self._send(200, page, "text/html; charset=utf-8")
+                return self._send(200, render_page(page, language), "text/html; charset=utf-8")
             if path == "/favicon.ico":
                 return self._send(204, b"", "image/x-icon")
             if path == "/api/data":
-                return self._send(200, {"battles": db.battles(), "setups": db.setups(),
+                # version goes first: a battle saved in between then triggers one more refresh
+                return self._send(200, {"version": db.version(), "battles": db.battles(), "setups": db.setups(),
                                         "names": db.unit_names(), "meta": db.meta()})
+            if path == "/api/status":
+                return self._send(200, {"version": db.version(), "meta": db.meta()})
             return self._send(404, {"error": "not found"})
 
         def do_POST(self):
@@ -60,7 +73,25 @@ def make_handler(db, scanner):
     return Handler
 
 
-def serve(db, scanner, host, port):
-    httpd = ThreadingHTTPServer((host, port), make_handler(db, scanner))
+class Server(ThreadingHTTPServer):
+    """Refuses a port that is already in use.
+
+    On Windows the default SO_REUSEADDR lets two copies share one port, and the old copy keeps answering.
+    """
+    if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        allow_reuse_address = False
+
+        def server_bind(self):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+
+
+def create(db, scanner, host, port, language=i18n.DEFAULT):
+    """Bind the port; raises OSError if it is taken."""
+    return Server((host, port), make_handler(db, scanner, language))
+
+
+def serve(httpd):
+    host, port = httpd.server_address[:2]
     log.info("dashboard: http://%s:%d/", "localhost" if host in ("127.0.0.1", "0.0.0.0") else host, port)
     httpd.serve_forever()

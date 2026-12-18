@@ -35,15 +35,22 @@ def main(argv=None):
         print("new battles:", sc.scan_once())
         return
 
+    try:
+        httpd = server.create(db, sc, cfg.host, cfg.port, cfg.language)
+    except OSError as e:
+        logging.error("cannot open %s:%d, is another copy of the app already running? Stop it first. (%s)",
+                      cfg.host, cfg.port, e)
+        return 1
+
     logging.info("replays: %s, every %ds, db: %s", cfg.replays_dir, cfg.scan_interval_sec, cfg.db_path)
     if not db.unit_names():
         threading.Thread(target=unitnames.refresh, args=(db, cfg.names_language), daemon=True).start()
     threading.Thread(target=sc.run_forever, daemon=True, name="scanner").start()
     try:
-        server.serve(db, sc, cfg.host, cfg.port)
+        server.serve(httpd)
     except KeyboardInterrupt:
         pass
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
