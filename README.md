@@ -45,6 +45,7 @@ Other commands:
 |---|---|
 | `python -m wtbr run` | scanner + dashboard (default) |
 | `python -m wtbr scan` | process new replays once and exit |
+| `python -m wtbr rescan` | same as `scan`, but also retry replays that could not be read before (marked as `skipped` or `error`) |
 | `python -m wtbr names` | download vehicle names again |
 | `run.bat` | run in a separate console window; closing it stops the app |
 
@@ -55,6 +56,10 @@ Vehicle names are downloaded automatically only once, while the database has non
 The game keeps only the last ~100 replays and deletes older ones, but battles stay in the database forever.
 
 The log is written to `wtbr.log` and the database to `wtbr.sqlite`, both next to the project. The database holds the nicknames and IDs of every player in your battles, so think twice before sharing it.
+
+### Updating
+
+Stop the app, run `git pull` and start it again. If the new version needs a different database structure, the app upgrades the database by itself at startup and first saves a copy next to it, named after the date and time of the upgrade, for example `wtbr.backup-20261218-233658.sqlite`. If the upgrade fails, the database stays as it was and the app exits with an error. Copies are never deleted automatically, you can remove them once everything works.
 
 ### Autostart
 
@@ -104,14 +109,14 @@ A session on the dashboard is a run of battles with breaks of no more than 90 mi
 ## Limitations
 
 - Only replays with a results block can be read. Sometimes the game writes it without player setups; such files are marked as `skipped` (the `files` table).
-- The replay format is undocumented and may change with a game update.
+- The replay format is undocumented and may change with a game update. Once the app is updated to support the new format, restart it and run `python -m wtbr rescan` to read the replays that failed, before the game deletes them.
 - The tool only reads files on disk and does not interfere with the game in any way.
 
 ## Structure
 
 ```
 wtbr/
-  __main__.py   commands: run, scan, names
+  __main__.py   commands: run, scan, rescan, names
   config.py     config.toml and the defaults
   blk.py        binary BLK (FAT) reader
   replay.py     .wrpl parsing and BR calculation

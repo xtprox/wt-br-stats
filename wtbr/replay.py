@@ -8,6 +8,7 @@ from . import blk
 
 MAGIC = 0x1000ACE5
 REZ_OFFSET_POS = 0x2AC          # u32: offset of the results BLK, 0 while the battle is running
+SESSION_TYPE_POS = 0x2D8       # u32: 0x20 = random battle
 GROUND_TYPES = {"tank", "light_tank", "medium_tank", "heavy_tank", "tank_destroyer", "SPAA", "spaa"}
 NAVAL_HINTS = ("boat", "ship", "destroyer", "cruiser", "frigate", "battleship", "submarine")
 STEP_LABELS = {0: "0.0", 1: "+0.3", 2: "+0.7", 3: "+1.0"}
@@ -54,6 +55,15 @@ def _mode(units, level, mission):
     if types:
         return "air"
     return "air" if level.startswith("air_") or "_BfD" in mission else "ground"
+
+
+def session_type(path):
+    """Only the session type, without reading the whole replay; None if this is not a replay."""
+    with open(path, "rb") as f:
+        d = f.read(SESSION_TYPE_POS + 4)
+    if len(d) < SESSION_TYPE_POS + 4 or struct.unpack_from("<I", d, 0)[0] != MAGIC:
+        return None
+    return struct.unpack_from("<I", d, SESSION_TYPE_POS)[0]
 
 
 def read(path, my_user_id=None):
@@ -109,6 +119,7 @@ def read(path, my_user_id=None):
         "started_at": _started_at(path),
         "level": level,
         "mission": mission,
+        "session_type": struct.unpack_from("<I", d, SESSION_TYPE_POS)[0],
         "mode": _mode(me["units"], level, mission),
         "result": {"success": "win", "fail": "loss"}.get(status, "unknown"),
         "time_played": round(float(res.get("timePlayed", 0) or 0)),
