@@ -1,0 +1,117 @@
+"""Config, commands, the log file and translations."""
+import contextlib
+import io
+import logging
+import os
+import re
+from pathlib import Path
+from unittest import mock
+
+from wtbr import __main__ as app, config, i18n
+
+from . import fake_replay as fake
+from .test_db import DbTestCase
+
+PAGE = Path(config.ROOT, "wtbr", "static", "index.html").read_text(encoding="utf-8")
+
+
+class ConfigTest(DbTestCase):
+    def load(self, text):
+        path = Path(self.dir, "config.toml")
+        path.write_text(text, encoding="utf-8")
+        return config.load(path)
+
+    def test_defaults(self):
+        cfg = config.load(os.path.join(self.dir, "missing.toml"))
+        self.assertEqual((cfg.host, cfg.port, cfg.scan_interval_sec, cfg.backup_keep), ("127.0.0.1", 8787, 150, 7))
+        self.assertEqual((cfg.db_path, cfg.backup_dir), (str(config.ROOT / "wtbr.sqlite"), str(config.ROOT)))
+
+    def test_values(self):
+        cfg = self.load("port = 1234\nunknown = 1\nlog_file = 'x.log'\nbackup_dir = 'copies'\ndb_path = '%s'" % self.path)
+        self.assertEqual((cfg.port, cfg.log_file), (1234, str(config.ROOT / "x.log")))
+        self.assertEqual((cfg.backup_dir, cfg.db_path), (str(config.ROOT / "copies"), self.path))
+
+    def test_copies_go_next_to_the_database(self):
+        self.assertEqual(self.load("db_path = '%s'" % self.path).backup_dir, self.dir)
+
+
+class CommandTest(DbTestCase):
+    def run_app(self, *args):
+        path = Path(self.dir, "config.toml")
+        path.write_text("db_path = '%s'\nlog_file = '%s'\nreplays_dir = '%s'\n"
+                        % (self.path, os.path.join(self.dir, "t.log"), self.dir), encoding="utf-8")
+        out, root = io.StringIO(), logging.getLogger()
+        # no network, and the handlers of the test run stay as they are
+        with mock.patch("wtbr.unitnames.fetch", return_value={"tank_a": "Tank A"}), \
+                mock.patch.object(root, "handlers", []), contextlib.redirect_stdout(out):
+            try:
+                return app.main([*args, "--config", str(path)]), out.getvalue().strip()
+            finally:
+                for h in root.handlers:
+                    h.close()
+
+    def test_scan_and_rescan(self):
+        fake.write(self.dir)
+        self.assertEqual(self.run_app("scan"), (None, "new battles: 1"))
+        self.assertEqual(self.sql("SELECT name FROM unit_names"), [("Tank A",)])
+        self.sql("UPDATE files SET status = 'error'")
+        self.assertEqual(self.run_app("scan"), (None, "new battles: 0"))
+        self.assertEqual(self.run_app("rescan"), (None, "new battles: 1"))
+
+    def test_unusable_database(self):
+        Path(self.path).write_text("this is not a database" * 100)
+        self.assertEqual(self.run_app("scan"), (1, ""))
+
+
+class LogFileTest(DbTestCase):
+    def setUp(self):
+        super().setUp()
+        self.log = os.path.join(self.dir, "t.log")
+        self.handler = app.LogFile(self.log)
+        self.handler.maxBytes = 1000
+        self.addCleanup(self.handler.close)
+
+    def write(self, numbers):
+        for n in numbers:
+            self.handler.emit(logging.makeLogRecord({"msg": "line %04d" % n}))
+
+    def test_rotation(self):
+        self.write(range(150))
+        self.assertEqual(self.files(".log"), ["t.log", "t.old.log"])
+        lines = (Path(self.dir, "t.old.log").read_text() + Path(self.log).read_text()).split("\n")[:-1]
+        self.assertEqual(lines, ["line %04d" % n for n in range(150 - len(lines), 150)])
+
+    def test_nothing_is_lost_while_another_copy_has_the_log_open(self):
+        with mock.patch("os.replace", side_effect=PermissionError):
+            self.write(range(300))
+        self.assertEqual(len(Path(self.log).read_text().splitlines()), 300)
+
+
+class LocaleTest(DbTestCase):
+    def test_translations_match_english(self):
+        english = i18n._read("en")
+        placeholders = lambda v: set(re.findall(r"\{(\w+)\}", " ".join(v.values()) if isinstance(v, dict) else v))
+        self.assertIn("uk", i18n.available())
+        for code in i18n.available():
+            strings = i18n._read(code)
+            with self.subTest(code):
+                self.assertEqual(strings.keys(), english.keys())
+                for key, value in strings.items():
+                    self.assertTrue(i18n._valid(value, english[key]), key)
+                    self.assertEqual(placeholders(value), placeholders(english[key]), key)
+
+    def test_page_uses_existing_texts(self):
+        used = set(re.findall(r'data-i18n(?:-label)?="(\w+)"', PAGE)) | set(re.findall(r'\btr?\("(\w+)"', PAGE))
+        self.assertGreater(len(used), 40)
+        self.assertEqual(used - i18n._read("en").keys(), set())
+
+    def test_problems_fall_back_to_english(self):
+        with mock.patch.object(i18n, "LOCALES_DIR", Path(self.dir)):
+            Path(self.dir, "en.json").write_text('{"a": "A", "b": "B"}')
+            Path(self.dir, "de.json").write_text('{"a": "Ä", "b": 5, "c": "C"}', encoding="utf-8")
+            Path(self.dir, "fr.json").write_text("{broken")
+            Path(self.dir, "ru.json").write_text('{"a": "R"}')
+            self.assertEqual(i18n.load("de"), ("de", {"a": "Ä", "b": "B"}))
+            for code in ("fr", "ru", "xx", "../en"):
+                self.assertEqual(i18n.load(code), ("en", {"a": "A", "b": "B"}), code)
+            self.assertEqual(i18n.available(), ["de", "en", "fr"])

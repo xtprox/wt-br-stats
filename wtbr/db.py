@@ -6,7 +6,7 @@ import os
 import re
 import sqlite3
 import threading
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -143,11 +143,14 @@ class Database:
             old.unlink()
         return target
 
+    @contextmanager
     def connect(self):
-        c = sqlite3.connect(self.path, timeout=30)
-        c.row_factory = sqlite3.Row
-        c.execute("PRAGMA foreign_keys = ON")
-        return c
+        """One transaction: committed at the end, rolled back on an error. The connection is always closed."""
+        with closing(sqlite3.connect(self.path, timeout=30)) as c:
+            c.row_factory = sqlite3.Row
+            c.execute("PRAGMA foreign_keys = ON")
+            with c:
+                yield c
 
     # --- files -------------------------------------------------------------
     def file_state(self, name):
