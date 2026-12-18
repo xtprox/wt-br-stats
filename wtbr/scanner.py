@@ -17,7 +17,6 @@ class Scanner:
         self.replays_dir = replays_dir
         self.my_user_id = my_user_id
         self.interval = interval
-        self._wake = threading.Event()
         self._lock = threading.Lock()
 
     def scan_once(self):
@@ -47,6 +46,10 @@ class Scanner:
                 except replay.Unsupported as ex:
                     self.db.mark_file(e.name, st.st_size, st.st_mtime, "skipped", str(ex))
                     continue
+                except OSError as ex:                   # locked or gone for now, the next scan tries again
+                    log.warning("cannot open %s: %s", e.name, ex)
+                    self.db.mark_file(e.name, st.st_size, st.st_mtime, "pending", str(ex))
+                    continue
                 except Exception as ex:
                     log.exception("failed to read %s", e.name)
                     self.db.mark_file(e.name, st.st_size, st.st_mtime, "error", repr(ex))
@@ -59,14 +62,10 @@ class Scanner:
             self.db.set_meta("last_scan", datetime.now().isoformat(sep=" ", timespec="seconds"))
             return added
 
-    def trigger(self):
-        self._wake.set()
-
     def run_forever(self):
         while True:
             try:
                 self.scan_once()
             except Exception:
                 log.exception("scan failed")
-            self._wake.wait(self.interval)
-            self._wake.clear()
+            time.sleep(self.interval)

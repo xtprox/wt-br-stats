@@ -56,6 +56,7 @@
   "setups_title": "Setups",
   "setups_setup": "Setup",
   "setups_name": "Name (editable)",
+  "setups_save_failed": "Not saved. Press Enter to try again.",
   "setups_battles": "Battles",
   "setups_avg_uptier": "Avg. uptier",
   "setups_wins": "Wins",

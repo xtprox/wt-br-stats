@@ -365,18 +365,31 @@ function drawSetups(bs) {
     const s = sk[key], c = counts(g), n = g.length, wins = g.filter(b => b.result === "win").length,
           known = g.filter(b => b.result !== "unknown").length;
     h += `<tr><td>${esc(countryName(s?.country))} ${s ? s.br.toFixed(1) : ""}</td>
-      <td><input class="alias" data-key="${key}" value="${esc(s?.alias || "")}" placeholder="${esc(setupLabel({...s, alias: null}))}"></td>
+      <td><input class="alias" data-key="${key}" value="${esc(s?.alias || "")}" placeholder="${esc(setupLabel({...s, alias: null}))}"><div class="loss" role="alert"></div></td>
       <td class="num">${n}</td>${c.map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("")}
       <td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td>
       <td class="num">${pct(wins, known)}</td>
       <td class="wrap muted">${s ? s.units.map(u => `${esc(unitName(u.unit))} (${u.br.toFixed(1)})`).join(", ") : ""}</td></tr>`;
   });
   $("#setups").innerHTML = h + "</tbody>";
-  document.querySelectorAll(".alias").forEach(inp => inp.addEventListener("change", async () => {
-    await fetch("/api/setups/" + inp.dataset.key, {method: "POST", headers: {"Content-Type": "application/json"},
+  document.querySelectorAll(".alias").forEach(inp => {
+    const error = inp.nextElementSibling;
+    inp.addEventListener("change", () => saveAlias(inp, error));
+    inp.addEventListener("input", () => { error.textContent = ""; });
+    // "change" does not fire again for the same text, so Enter retries a failed save
+    inp.addEventListener("keydown", e => { if (e.key === "Enter" && error.textContent) saveAlias(inp, error); });
+  });
+}
+async function saveAlias(inp, error) {
+  try {
+    const r = await fetch("/api/setups/" + inp.dataset.key, {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({alias: inp.value})});
-    await load();
-  }));
+    if (!r.ok) throw new Error("HTTP " + r.status);
+  } catch {
+    error.textContent = tr("setups_save_failed");
+    return poll();   // updates the connection indicator
+  }
+  try { await load(); } catch { poll(); }
 }
 
 let sortCol = view.sortCol || "started_at", sortDir = view.sortDir || -1;
@@ -385,7 +398,9 @@ function drawBattles(bs) {
   const cols = [["started_at", "battles_date"], ["level", "battles_map"], ["mode", "battles_mode"], ["setup_key", "battles_setup"],
     ["my_br", "battles_my_br", 1], ["battle_br", "battles_battle_br", 1], ["delta_steps", "battles_difference", 1],
     ["players_above", "battles_players_above", 1], ["result", "battles_result"], ["my_kills", "battles_kills", 1], ["my_deaths", "battles_deaths", 1]];
-  const rows = [...bs].sort((a, b) => (a[sortCol] > b[sortCol] ? 1 : a[sortCol] < b[sortCol] ? -1 : 0) * sortDir);
+  // setups sort by the label shown in the table, not by the internal key
+  const sortValue = b => sortCol === "setup_key" ? setupLabel(sk[b.setup_key]).toLocaleLowerCase() : b[sortCol];
+  const rows = bs.map(b => [sortValue(b), b]).sort(([a], [b]) => (a > b ? 1 : a < b ? -1 : 0) * sortDir).map(([, b]) => b);
   let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th data-k="${k}" class="${num ? "num" : ""}">${t(title)}${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(b => {
     const i = stepIndex(b);

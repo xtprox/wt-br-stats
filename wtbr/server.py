@@ -1,11 +1,12 @@
 """Local HTTP server for the dashboard and its JSON API."""
+import ipaddress
 import json
 import logging
 import re
 import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit
 
 from . import i18n
 
@@ -31,7 +32,27 @@ def render_page(template, language):
     return template.replace(b"/*LOCALE*/null", data.encode("ascii"))
 
 
-def make_handler(db, scanner, language):
+def is_loopback(host):
+    try:
+        return host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:      # some other name
+        return False
+
+
+def host_allowed(header, bound_host):
+    """False for a foreign Host header on a local-only server.
+
+    Another site can point its own domain at 127.0.0.1 (DNS rebinding), but the browser still sends that domain here.
+    """
+    if not is_loopback(bound_host):
+        return True
+    try:
+        return is_loopback(urlsplit("//" + (header or "")).hostname or "")
+    except ValueError:
+        return False
+
+
+def make_handler(db, scanner, language, host):
     page = resources.files("wtbr").joinpath("static/index.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
@@ -50,7 +71,15 @@ def make_handler(db, scanner, language):
             self.end_headers()
             self.wfile.write(body)
 
+        def _host_ok(self):
+            if host_allowed(self.headers.get("Host"), host):
+                return True
+            self._send(403, {"error": "forbidden"})
+            return False
+
         def do_GET(self):
+            if not self._host_ok():
+                return
             path = urlparse(self.path).path
             if path in ("/", "/index.html"):
                 lang = pick_language(self.headers.get("Cookie"), language)
@@ -70,8 +99,10 @@ def make_handler(db, scanner, language):
             return self._send(404, {"error": "not found"})
 
         def do_POST(self):
+            if not self._host_ok():
+                return
             path = urlparse(self.path).path
-            # only accept same-origin requests from the dashboard itself
+            # browsers send Origin with every POST; tools such as curl do not, and they are allowed
             if self.headers.get("Origin") not in (None, "http://%s" % self.headers.get("Host")):
                 return self._send(403, {"error": "forbidden"})
             if path == "/api/scan":
@@ -81,10 +112,12 @@ def make_handler(db, scanner, language):
                 key = path.rsplit("/", 1)[-1]
                 length = int(self.headers.get("Content-Length") or 0)
                 try:
-                    alias = json.loads(self.rfile.read(min(length, 4096)) or b"{}").get("alias", "")
+                    data = json.loads(self.rfile.read(min(length, 4096)) or b"{}")
                 except ValueError:
+                    data = None
+                if not isinstance(data, dict):
                     return self._send(400, {"error": "bad json"})
-                db.set_alias(key, str(alias)[:80])
+                db.set_alias(key, str(data.get("alias") or "")[:80])
                 return self._send(200, {"ok": True})
             return self._send(404, {"error": "not found"})
 
@@ -106,7 +139,7 @@ class Server(ThreadingHTTPServer):
 
 def create(db, scanner, host, port, language=i18n.DEFAULT):
     """Bind the port; raises OSError if it is taken."""
-    return Server((host, port), make_handler(db, scanner, language))
+    return Server((host, port), make_handler(db, scanner, language, host))
 
 
 def serve(httpd):

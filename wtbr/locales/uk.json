@@ -58,6 +58,7 @@
   "setups_title": "Сетапи",
   "setups_setup": "Сетап",
   "setups_name": "Назва (можна змінити)",
+  "setups_save_failed": "Не збережено. Натисни Enter, щоб спробувати ще раз.",
   "setups_battles": "Боїв",
   "setups_avg_uptier": "Сер. аптір",
   "setups_wins": "Перемог",
