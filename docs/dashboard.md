@@ -1,0 +1,129 @@
+# Dashboard guide
+
+What every selector, chart and table column on the dashboard means. Names are given as in the English version.
+
+- [Main terms](#main-terms)
+- [Header](#header)
+- [Filters](#filters)
+- [Summary tiles](#summary-tiles)
+- [Charts](#charts)
+- [Setups table](#setups-table)
+- [Battles table](#battles-table)
+
+## Main terms
+
+**Your BR** is the BR of your whole setup, as recorded in the replay. It is not the BR of the vehicle you spawned in.
+
+**Battle BR** is the highest setup BR among all players in the battle, on both teams.
+
+**Difference** (uptier) is the battle BR minus your BR. It has four possible values:
+
+| Difference | Meaning |
+|---|---|
+| `0.0` | you are top BR: nobody has a higher setup BR than you |
+| `+0.3` | the battle is one step above you |
+| `+0.7` | two steps above you |
+| `+1.0` | full uptier |
+
+There are no negative values: your own setup is part of the battle, so the battle BR cannot be lower than yours.
+
+**Setup** is your exact set of vehicles for one nation and mode. Changing even one vehicle makes it a new setup.
+
+**Session** is a run of battles with breaks of no more than 90 minutes. A break is counted from the end of one battle to the start of the next.
+
+## Header
+
+| Element | What it does |
+|---|---|
+| connected / no connection | whether the app behind the page responds, checked every 5 seconds. With `no connection` the page shows the last loaded data. Start the app again with `run.bat` and the page reconnects by itself |
+| Last file | the last replay file processed |
+| checked | when the replays folder was last checked |
+| Check replays now | checks the folder at once instead of waiting for the next scheduled check |
+| Language | dashboard language. Vehicle names do not change, they are set by `names_language` in `config.toml` |
+| Theme | `system` follows the system or browser setting, `light` and `dark` are fixed |
+| Colors | colors of the four BR steps in charts and tables: `green to red` (green is `0.0`, red is `+1.0`) or `blue` (light is `0.0`, dark is `+1.0`) |
+
+The browser remembers the language, theme and colors.
+
+## Filters
+
+Filters apply to everything below them: the tiles, both charts and both tables. They work together, so a battle has to match all of them.
+
+| Filter | What it selects |
+|---|---|
+| Mode | `ground`, `air` or `naval`. The mode is determined by the vehicles in your setup: any ground vehicle makes it `ground`, aircraft only makes it `air` |
+| Setup | battles played with one setup. The number in brackets is how many battles it has in total, regardless of the other filters. The most played setups come first |
+| From, To | battles by start date. Both dates are included |
+| Session | one session, listed by the start time of its first battle, newest first. The number in brackets is its battle count |
+| Reset | clears all filters. The chart type and the table sorting stay as they are |
+
+The browser remembers the filters too. If the numbers look too low, check whether a filter is still set.
+
+## Summary tiles
+
+| Tile | Meaning |
+|---|---|
+| battles | number of battles that match the filters |
+| you are top BR | share of battles with a difference of `0.0` |
+| full uptier +1.0 | share of battles with a difference of `+1.0` |
+| average uptier | average difference over all battles. `+0.00` means always top BR, `+1.00` means always a full uptier |
+| wins (where known) | share of wins among battles with a known result. Battles without a recorded result are left out |
+
+Percentages are rounded, so they may not add up to exactly 100%.
+
+## Charts
+
+Hover over any part of a chart to see the exact numbers.
+
+### Distribution: how far the battle BR is above yours
+
+Shows how often you get each of the four differences. The **Bars** and **Pie** buttons switch between two views of the same data:
+
+- **Bars**: one bar per difference. The height is the number of battles, and the label above gives the number and the share.
+- **Pie**: one slice per difference. The total number of battles is in the center, the numbers and shares are on the right.
+
+### By session
+
+Shows how matchmaking changed from one session to the next. Each column is one session, oldest on the left, up to the last 30.
+
+- Every column is 100% high. The colored parts are the shares of each difference within that session.
+- The first number under a column is how many battles the session had. Look at it before drawing conclusions: in a session of one battle, one color always fills the whole column.
+- Below it is the date of the session as month.day. With more than 12 sessions, only some of the dates are shown.
+
+## Setups table
+
+One row per setup, the most played first. The numbers cover only the battles that match the filters.
+
+| Column | Meaning |
+|---|---|
+| Setup | nation and BR of the setup |
+| Name (editable) | your own name for the setup. Type it and press Enter or click elsewhere to save. It is then used in the Setup filter and the battles table. Clear the field to go back to the automatic name |
+| Battles | number of battles with this setup |
+| 0.0, +0.3, +0.7, +1.0 | battles with each difference: the number and its share of this setup's battles |
+| Avg. uptier | average difference for this setup |
+| Wins | share of wins among this setup's battles with a known result |
+| Vehicles | all vehicles in the setup with their BR, highest first |
+
+## Battles table
+
+One row per battle, newest first by default. Click a column header to sort by it, click again to reverse the order. Hover over a row to see the name of its replay file.
+
+| Column | Meaning |
+|---|---|
+| Date | when the battle started |
+| Map | internal name of the map from the game files |
+| Mode | `ground`, `air` or `naval`, the same as in the filter |
+| Setup | your setup: its own name if you gave it one, otherwise the nation, BR and first three vehicles |
+| Your BR | BR of your setup |
+| Battle BR | the lowest and the highest setup BR among all players, for example `10.3-11.3`. Sorting uses the highest |
+| Difference | the highest battle BR minus your BR |
+| Players above | how many players had a higher setup BR than you, out of all players in the battle |
+| Result | `win`, `loss`, or `-` if the replay has no result, usually because you left before the end |
+| Kills | your ground and air kills together |
+| Deaths | your deaths |
+
+### Reading "Players above"
+
+`12 / 32` means that 12 of the 32 players in the battle had a higher setup BR than you. Both teams are counted, so the 12 can include your teammates, and the 32 includes you. `0 / 32` means you were top BR.
+
+This shows how heavy an uptier was. With the same difference of `+1.0`, `3 / 32` means only a few players were above you, while `25 / 32` means most of the battle was.

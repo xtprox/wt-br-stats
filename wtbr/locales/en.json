@@ -10,6 +10,9 @@
   "colors_burn": "green to red",
   "colors_blue": "blue",
   "status": "Last file: {file} · checked: {time}",
+  "conn_up": "connected",
+  "conn_down": "no connection",
+  "conn_down_hint": "The app is not responding. Start it with run.bat, the page will reconnect by itself.",
 
   "filters": "Filters",
   "filter_mode": "Mode",

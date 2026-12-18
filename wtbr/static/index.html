@@ -76,12 +76,16 @@ td.wrap { white-space: normal; min-width: 220px; }
 .pill { display: inline-block; min-width: 42px; text-align: center; padding: 1px 6px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
 .win { color: var(--win); } .loss { color: var(--loss); }
 .alias { border: 0; border-bottom: 1px dashed var(--border); border-radius: 0; padding: 2px 0; width: 160px; background: transparent; }
+#conn { font-size: 12px; color: var(--win); white-space: nowrap; }
+#conn::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; }
+#conn.down { color: var(--loss); font-weight: 600; }
 .empty { padding: 30px; text-align: center; color: var(--text-secondary); }
 </style>
 </head>
 <body>
 <header>
   <h1 data-i18n="title"></h1>
+  <span id="conn" role="status" hidden></span>
   <span class="muted" id="status"></span>
   <button id="scan" data-i18n="scan_now"></button>
   <label class="muted"><span data-i18n="language"></span>
@@ -407,7 +411,19 @@ function render() {
 function drawStatus() {
   const m = DATA.meta;
   $("#status").textContent = tr("status", {file: m.last_file || "-", time: m.last_scan || "-"});
+  drawConnection();
 }
+
+// ---- connection indicator: null until the first answer, then whether the app responds ----
+let online = null;
+function drawConnection() {
+  const el = $("#conn"), text = online ? tr("conn_up") : tr("conn_down");
+  el.hidden = online === null;
+  el.classList.toggle("down", online === false);
+  el.title = online ? "" : tr("conn_down_hint");
+  if (el.textContent !== text) el.textContent = text;   // screen readers announce every change
+}
+function setOnline(value) { online = value; drawConnection(); }
 
 async function load() {
   const r = await fetch("/api/data");
@@ -419,14 +435,20 @@ async function load() {
 }
 
 // ---- auto refresh: ask for the data version often, reload the data only when it changes ----
-const POLL_MS = 5000;
+const POLL_MS = 5000, TIMEOUT_MS = 5000;
 const editingAlias = () => [...document.querySelectorAll(".alias")].some(i => i.value !== i.defaultValue);
 async function poll() {
+  let s;
   try {
-    const s = await (await fetch("/api/status")).json();
+    const r = await fetch("/api/status", {signal: AbortSignal.timeout(TIMEOUT_MS)});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    s = await r.json();
+  } catch { return setOnline(false); }   // the app is stopped or restarting, the next poll tries again
+  setOnline(true);
+  try {
     if (s.version !== DATA.version && !editingAlias()) await load();
     else { DATA.meta = s.meta; drawStatus(); }
-  } catch { /* the app is stopped or restarting, try again later */ }
+  } catch { /* stopped while loading, the next poll shows it */ }
 }
 async function pollForever() {
   await poll();
@@ -460,7 +482,9 @@ document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click"
 }));
 $("#scan").addEventListener("click", async () => {
   $("#scan").disabled = true;
-  try { await fetch("/api/scan", {method: "POST"}); await load(); } finally { $("#scan").disabled = false; }
+  try { await fetch("/api/scan", {method: "POST"}); await load(); }
+  catch { poll(); }   // updates the connection indicator
+  finally { $("#scan").disabled = false; }
 });
 $("#lang").innerHTML = LOCALE.available.map(c => `<option value="${c}">${esc(languageName(c))}</option>`).join("");
 $("#lang").value = LOCALE.lang;

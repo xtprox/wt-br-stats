@@ -9,7 +9,7 @@ Every few minutes the app checks the replays folder (`.wrpl`), extracts the setu
 - map, mode, result, how many players had a higher BR, your kills and deaths;
 - setups and statistics of every player in the battle (the `players` table, for future use).
 
-The dashboard opens at http://localhost:8787/ : a distribution chart (bars or pie), distribution by session, a table of setups, and a table of battles with filters by mode, setup, dates and session.
+The dashboard opens at http://localhost:8787/ : a distribution chart (bars or pie), distribution by session, a table of setups, and a table of battles with filters by mode, setup, dates and session. Every selector, chart and table column is explained in the [dashboard guide](docs/dashboard.md).
 
 There are no external dependencies, only the Python standard library.
 
