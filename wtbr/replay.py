@@ -90,20 +90,22 @@ def read(path, my_user_id=None):
         stats = [stats]
     stats_by_id = {str(s.get("userId")): s for s in stats if isinstance(s, dict)}
 
-    players = []
+    players, me = [], None
     for p in infos:
         uid = str(p.get("id"))
         s = stats_by_id.get(uid, {})
         units = _crafts(p)
+        # no nickname, clan or ID: other players are only counted
         players.append({
-            "user_id": uid, "name": p.get("name", ""), "clan": p.get("clanTag", ""),
+            "is_me": uid == me_id,
             "team": int(p.get("team", 0)), "country": str(p.get("country", "")).replace("country_", ""),
             "rank": int(p["mrank"]), "br": rank_to_br(int(p["mrank"])), "units": units,
             "kills": sum(int(s.get(k, 0)) for k in ("kills", "groundKills", "navalKills")),
             "deaths": int(s.get("deaths", 0)), "score": int(s.get("score", 0)),
         })
+        if uid == me_id:
+            me = players[-1]
 
-    me = next((p for p in players if p["user_id"] == me_id), None)
     if me is None:
         raise Unsupported("player %s not found in this replay" % me_id)
 
@@ -121,7 +123,6 @@ def read(path, my_user_id=None):
         "result": {"success": "win", "fail": "loss"}.get(status, "unknown"),
         "time_played": round(float(res.get("timePlayed", 0) or 0)),
         "my_user_id": me_id,
-        "my_name": me["name"],
         "country": me["country"],
         "my_rank": me["rank"],
         "my_br": me["br"],

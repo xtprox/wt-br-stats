@@ -55,6 +55,13 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 # PRAGMA user_version. Only append: users' databases have already gone through the released entries.
 MIGRATIONS = [
     ("ALTER TABLE battles ADD COLUMN session_type INTEGER",),   # NULL = unknown
+    # Nicknames, clans and account IDs of players are not kept; is_me marks the row of the user.
+    ("CREATE TABLE players_new (battle_id INTEGER NOT NULL REFERENCES battles(id) ON DELETE CASCADE, "
+     "is_me INTEGER NOT NULL, team INTEGER, country TEXT, br REAL, units TEXT, kills INTEGER, deaths INTEGER, score INTEGER)",
+     "INSERT INTO players_new SELECT p.battle_id, COALESCE(p.user_id = b.my_user_id, 0), p.team, p.country, p.br, "
+     "p.units, p.kills, p.deaths, p.score FROM players p JOIN battles b ON b.id = p.battle_id",
+     "DROP TABLE players",
+     "ALTER TABLE players_new RENAME TO players"),
 ]
 
 
@@ -82,6 +89,7 @@ class Database:
             if version == target:
                 return
             is_new = not c.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+            c.execute("PRAGMA secure_delete = ON")     # what a migration removes must not stay readable in the file
             if version == 0:
                 c.executescript(SCHEMA)
             c.execute("BEGIN IMMEDIATE")
@@ -205,9 +213,9 @@ class Database:
             cur = c.execute("INSERT INTO battles(%s, setup_key) VALUES (%s, ?)" % (",".join(cols), ",".join("?" * len(cols))),
                             [b[k] for k in cols] + [key])
             bid = cur.lastrowid
-            c.executemany("INSERT INTO players(battle_id, user_id, name, clan, team, country, br, units, kills, deaths, score) "
-                          "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                          [(bid, p["user_id"], p["name"], p["clan"], p["team"], p["country"], p["br"],
+            c.executemany("INSERT INTO players(battle_id, is_me, team, country, br, units, kills, deaths, score) "
+                          "VALUES (?,?,?,?,?,?,?,?,?)",
+                          [(bid, p["is_me"], p["team"], p["country"], p["br"],
                             json.dumps([u["unit"] for u in p["units"]]), p["kills"], p["deaths"], p["score"])
                            for p in b["players"]])
         return bid
@@ -225,7 +233,7 @@ class Database:
         enemies = {}
         with self.connect() as c:
             for r in c.execute("SELECT p.battle_id, p.country, COUNT(*) AS n FROM battles b "
-                               "JOIN players me ON me.battle_id = b.id AND me.user_id = b.my_user_id "
+                               "JOIN players me ON me.battle_id = b.id AND me.is_me "
                                "JOIN players p ON p.battle_id = b.id AND p.team <> me.team GROUP BY p.battle_id, p.country"):
                 enemies.setdefault(r["battle_id"], {})[r["country"]] = r["n"]
             return [{**dict(r), "enemies": enemies.get(r["id"], {})} for r in c.execute(

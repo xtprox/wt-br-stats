@@ -41,6 +41,8 @@ class DatabaseTest(DbTestCase):
         [b] = self.db.battles()
         self.assertEqual((b["my_br"], b["battle_br"], b["delta"], b["result"]), (11.3, 12.0, "+0.7", "win"))
         self.assertEqual(b["enemies"], {"germany": 2, "usa": 1})
+        with open(self.path, "rb") as f:
+            self.assertNotIn(b"player_", f.read())     # the nicknames of the made-up replay
         [s] = self.db.setups()
         self.assertEqual((s["key"], s["battles"], s["units"][0]["unit"]), (b["setup_key"], 1, "tank_a"))
 
@@ -109,6 +111,23 @@ class MigrationTest(DbTestCase):
             dbmod.Database(self.path)
         self.assertEqual(self.structure(self.path), before)
         self.assertEqual(self.sql("PRAGMA user_version"), [(0,)])
+
+    def test_upgrade_removes_player_identities(self):
+        with closing(sqlite3.connect(self.path)) as c:
+            c.executescript(dbmod.SCHEMA)
+            c.execute("INSERT INTO battles(id, file, started_at, my_user_id, my_br, battle_br, battle_min_br, delta_steps, "
+                      "delta) VALUES (1, 'f', '2026-01-01', '555000111', 1, 1, 1, 0, '0.0')")
+            c.executemany("INSERT INTO players(battle_id, user_id, name, clan, team, country) VALUES (1,?,?,?,?,?)",
+                          [("555000111", "OwnNick", "OWNCLAN", 1, "ussr")]
+                          + [("7770%05d" % i, "SecretNick%d" % i, "SECRETCLAN", 2, "usa") for i in range(200)])
+            c.commit()
+        db = dbmod.Database(self.path)
+        self.assertEqual(db.battles()[0]["enemies"], {"usa": 200})
+        self.assertEqual(self.sql("SELECT COUNT(*), SUM(is_me) FROM players"), [(201, 1)])
+        with open(self.path, "rb") as f:
+            data = f.read()
+        for secret in (b"SecretNick", b"SECRETCLAN", b"777000", b"OwnNick"):
+            self.assertNotIn(secret, data)
 
     def test_rebuilding_a_table_keeps_the_rows_that_refer_to_it(self):
         dbmod.Database(self.path).save_battle(self.battle())
