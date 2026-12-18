@@ -58,6 +58,8 @@ button:hover { border-color: var(--accent); }
 @media (max-width: 900px) { .row2 { grid-template-columns: 1fr; } }
 .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .chart-head h2 { margin: 0; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(600px, 100%), 1fr)); gap: 16px; }
+.pair > * { min-width: 0; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
 svg text { fill: var(--text-secondary); font-size: 11px; }
 svg .val { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
@@ -138,6 +140,17 @@ td.wrap { white-space: normal; min-width: 220px; }
   <section class="card">
     <h2 data-i18n="setups_title"></h2>
     <div class="scroll"><table id="setups"></table></div>
+  </section>
+
+  <section class="pair">
+    <div class="card">
+      <h2 data-i18n="maps_title"></h2>
+      <div class="scroll"><table id="maps"></table></div>
+    </div>
+    <div class="card">
+      <div class="chart-head"><h2 data-i18n="enemies_title"></h2><span class="muted" data-i18n="enemies_note"></span></div>
+      <div class="scroll"><table id="enemies"></table></div>
+    </div>
   </section>
 
   <section class="card">
@@ -361,20 +374,44 @@ function drawTiles(bs) {
   $("#tiles").innerHTML = tiles.map(([v, l]) => `<div class="card tile"><div class="v">${v}</div><div class="l">${t(l)}</div></div>`).join("");
 }
 
+// ---- columns shared by the tables that summarize groups of battles ----
+const groupHead = () => STEPS.map((s, i) => `<th class="num">${swatch(i)}${s}</th>`).join("") +
+  `<th class="num">${t("setups_avg_uptier")}</th><th class="num">${t("setups_wins")}</th>`;
+function groupCells(g) {
+  const n = g.length, wins = g.filter(b => b.result === "win").length, known = g.filter(b => b.result !== "unknown").length;
+  return counts(g).map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
+    `<td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td><td class="num">${pct(wins, known)}</td>`;
+}
+// the most played first, then by name
+const byBattles = ([a, g], [b, h]) => h.length - g.length || a.localeCompare(b);
+
+const mapName = b => b.level.replace(/^avg_/, "");
+function drawMaps(bs) {
+  const by = {};
+  bs.forEach(b => { (by[mapName(b)] ||= []).push(b); });
+  $("#maps").innerHTML = `<thead><tr><th>${t("battles_map")}</th><th class="num">${t("setups_battles")}</th>${groupHead()}</tr></thead><tbody>` +
+    Object.entries(by).sort(byBattles).map(([map, g]) => `<tr><td>${esc(map)}</td><td class="num">${g.length}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
+}
+
+// an enemy team mixes several nations, so one battle counts for each of them
+function drawEnemies(bs) {
+  const by = {};
+  bs.forEach(b => Object.keys(b.enemies).forEach(c => { (by[c] ||= []).push(b); }));
+  $("#enemies").innerHTML = `<thead><tr><th>${t("enemies_nation")}</th><th class="num">${t("setups_battles")}</th><th class="num">${t("enemies_players")}</th>${groupHead()}</tr></thead><tbody>` +
+    Object.entries(by).sort(byBattles).map(([c, g]) => `<tr><td>${esc(countryName(c) || "?")}</td><td class="num">${g.length}</td>
+      <td class="num">${(g.reduce((a, b) => a + b.enemies[c], 0) / g.length).toFixed(1)}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
+}
+
 function drawSetups(bs) {
   const sk = setupByKey(), by = {};
   bs.forEach(b => { (by[b.setup_key] ||= []).push(b); });
   const rows = Object.entries(by).sort((a, b) => b[1].length - a[1].length);
-  let h = `<thead><tr><th>${t("setups_setup")}</th><th>${t("setups_name")}</th><th class="num">${t("setups_battles")}</th>` +
-    STEPS.map((s, i) => `<th class="num">${swatch(i)}${s}</th>`).join("") + `<th class="num">${t("setups_avg_uptier")}</th><th class="num">${t("setups_wins")}</th><th>${t("setups_vehicles")}</th></tr></thead><tbody>`;
+  let h = `<thead><tr><th>${t("setups_setup")}</th><th>${t("setups_name")}</th><th class="num">${t("setups_battles")}</th>${groupHead()}<th>${t("setups_vehicles")}</th></tr></thead><tbody>`;
   rows.forEach(([key, g]) => {
-    const s = sk[key], c = counts(g), n = g.length, wins = g.filter(b => b.result === "win").length,
-          known = g.filter(b => b.result !== "unknown").length;
+    const s = sk[key];
     h += `<tr><td>${esc(countryName(s?.country))} ${s ? s.br.toFixed(1) : ""}</td>
       <td><input class="alias" data-key="${key}" value="${esc(s?.alias || "")}" placeholder="${esc(setupLabel({...s, alias: null}))}"><div class="loss" role="alert"></div></td>
-      <td class="num">${n}</td>${c.map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("")}
-      <td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td>
-      <td class="num">${pct(wins, known)}</td>
+      <td class="num">${g.length}</td>${groupCells(g)}
       <td class="wrap muted">${s ? s.units.map(u => `${esc(unitName(u.unit))} (${u.br.toFixed(1)})`).join(", ") : ""}</td></tr>`;
   });
   $("#setups").innerHTML = h + "</tbody>";
@@ -414,7 +451,7 @@ function drawBattles(bs) {
   let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th data-k="${k}" class="${num ? "num" : ""}">${t(title)}${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(b => {
     const i = stepIndex(b);
-    h += `<tr title="${esc(b.file)}"><td>${b.started_at.slice(0, 16)}</td><td>${esc(b.level.replace(/^avg_/, ""))}</td>
+    h += `<tr title="${esc(b.file)}"><td>${b.started_at.slice(0, 16)}</td><td>${esc(mapName(b))}</td>
       <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td>${esc(setupLabel(sk[b.setup_key]))}</td>
       <td class="num">${b.my_br.toFixed(1)}</td><td class="num">${b.battle_min_br.toFixed(1)}-${b.battle_br.toFixed(1)}</td>
       <td class="num"><span class="pill" style="background:${col[i]};color:${STEP_INK[scheme][i]}">${b.delta}</span></td>
@@ -453,7 +490,7 @@ $("#export").addEventListener("click", () => {
 
 function render() {
   const bs = filtered();
-  drawTiles(bs); drawDist(bs); drawSessions(bs); drawSetups(bs); drawBattles(bs);
+  drawTiles(bs); drawDist(bs); drawSessions(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawBattles(bs);
   drawStatus();
 }
 

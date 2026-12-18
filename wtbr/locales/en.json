@@ -68,6 +68,12 @@
   "setups_wins": "Wins",
   "setups_vehicles": "Vehicles",
 
+  "maps_title": "Maps",
+  "enemies_title": "Enemy nations",
+  "enemies_note": "one battle counts for every nation in the enemy team",
+  "enemies_nation": "Nation",
+  "enemies_players": "Avg. players",
+
   "battles_title": "Battles",
   "battles_export": "Export CSV",
   "battles_date": "Date",

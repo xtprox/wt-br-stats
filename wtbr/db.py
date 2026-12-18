@@ -184,8 +184,14 @@ class Database:
             c.execute("UPDATE battles SET session_type = ? WHERE file = ?", (session_type, file))
 
     def battles(self):
+        """All battles; "enemies" is the number of players of each nation in the enemy team."""
+        enemies = {}
         with self.connect() as c:
-            return [dict(r) for r in c.execute(
+            for r in c.execute("SELECT p.battle_id, p.country, COUNT(*) AS n FROM battles b "
+                               "JOIN players me ON me.battle_id = b.id AND me.user_id = b.my_user_id "
+                               "JOIN players p ON p.battle_id = b.id AND p.team <> me.team GROUP BY p.battle_id, p.country"):
+                enemies.setdefault(r["battle_id"], {})[r["country"]] = r["n"]
+            return [{**dict(r), "enemies": enemies.get(r["id"], {})} for r in c.execute(
                 "SELECT id, file, started_at, level, mission, mode, result, time_played, country, setup_key, my_br, "
                 "battle_br, battle_min_br, delta_steps, delta, players_count, players_above, players_top, my_kills, "
                 "my_deaths, my_score FROM battles ORDER BY started_at")]
