@@ -49,7 +49,7 @@ The log is written to `wtbr.log` and the database to `wtbr.sqlite`, both next to
 
 ### Autostart
 
-The simplest way: a shortcut to `run.bat` in the startup folder (`Win+R` → `shell:startup`). Or use Task Scheduler: trigger "At log on", action `pythonw.exe` with the arguments `-m wtbr run` and the project folder as the working directory.
+The simplest way: a shortcut to `run.bat` in the startup folder (`Win+R` → `shell:startup`). Or use Task Scheduler: trigger "At log on", action `run.bat` from the project folder.
 
 ## Configuration
 
