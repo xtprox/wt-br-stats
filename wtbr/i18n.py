@@ -25,9 +25,17 @@ def _valid(value, default):
     return isinstance(value, str)
 
 
+def available():
+    """Language codes that have a file in locales, sorted."""
+    return sorted(p.stem for p in LOCALES_DIR.glob("*.json")
+                  if CODE.fullmatch(p.stem) and p.stem.split("-")[0] not in BLOCKED)
+
+
 def load(code=DEFAULT):
     """Return (language code, strings). Any problem falls back to English."""
     strings = _read(DEFAULT)
+    # Windows opens pt-BR.json for "pt-br" too; use the spelling of the file name
+    code = next((c for c in available() if c.lower() == code.lower()), code)
     if code == DEFAULT:
         return DEFAULT, strings
     if not CODE.fullmatch(code) or code.split("-")[0] in BLOCKED:

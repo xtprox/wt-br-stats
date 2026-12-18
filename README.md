@@ -62,16 +62,18 @@ All keys in `config.toml` are optional, see `config.example.toml`:
 | `host`, `port` | `127.0.0.1`, `8787` | dashboard address |
 | `db_path` | `wtbr.sqlite` | SQLite database |
 | `my_user_id` | replay author | your account ID |
-| `language` | `en` | dashboard language, a file name from `wtbr/locales` without `.json` |
+| `language` | `en` | default dashboard language, a file name from `wtbr/locales` without `.json` |
 | `names_language` | `english` | vehicle name language: `english`, `ukrainian`, `german`, `french`, `polish` |
 
 ### Dashboard translations
 
-The dashboard is in English by default. All of its text is in `wtbr/locales/en.json`, which also serves as the example for other languages. To add your own:
+The language is switched with the selector at the top of the dashboard. The choice is kept in a cookie and takes priority over `language` in `config.toml`, which sets the language for browsers where nothing has been picked yet (English by default).
+
+All of the dashboard text is in `wtbr/locales/en.json`, which also serves as the example for other languages. To add your own:
 
 1. Copy `wtbr/locales/en.json` to a file named after your language code, for example `wtbr/locales/de.json` or `pt-BR.json`.
 2. Translate the values. Keep the keys and the placeholders in braces, such as `{n}` or `{file}`. Save the file as UTF-8.
-3. Set `language = "de"` in `config.toml` and restart the app.
+3. Reload the dashboard and pick the language in the selector. No restart is needed.
 
 After that, edits to the file show up when you reload the page. Missing keys are shown in English. If the file is missing or is not valid JSON, the whole dashboard stays in English and the reason is written to `wtbr.log`.
 
@@ -103,7 +105,7 @@ wtbr/
   replay.py     .wrpl parsing and BR calculation
   db.py         SQLite: files, battles, players, setups, unit_names, meta
   scanner.py    periodic folder scan
-  server.py     HTTP server: / and /api/data, /api/status, /api/scan, /api/setups/<key>
+  server.py     HTTP server: / and /api/data, /api/status, /api/locales/<code>, /api/scan, /api/setups/<key>
   unitnames.py  vehicle names from the datamine
   i18n.py       dashboard translation loading
   locales/      dashboard translations, en.json is the default and the example
