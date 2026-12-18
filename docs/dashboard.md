@@ -35,6 +35,7 @@ There are no negative values: your own setup is part of the battle, so the battl
 
 | Element | What it does |
 |---|---|
+| connected / no connection | whether the app behind the page responds, checked every 5 seconds. With `no connection` the page shows the last loaded data. Start the app again with `run.bat` and the page reconnects by itself |
 | Last file | the last replay file processed |
 | checked | when the replays folder was last checked |
 | Check replays now | checks the folder at once instead of waiting for the next scheduled check |
