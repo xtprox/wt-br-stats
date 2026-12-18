@@ -1,0 +1,42 @@
+"""Configuration: config.toml next to the project, with sensible defaults."""
+import os
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _default_replays_dir():
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        return str(Path(local) / "WarThunder" / "Replays")
+    return str(Path.home() / "WarThunder" / "Replays")
+
+
+@dataclass
+class Config:
+    replays_dir: str = ""
+    scan_interval_sec: int = 150
+    host: str = "127.0.0.1"
+    port: int = 8787
+    db_path: str = str(ROOT / "wtbr.sqlite")
+    my_user_id: str = ""            # empty = take the replay author
+    names_language: str = "english"
+    log_file: str = str(ROOT / "wtbr.log")
+
+
+def load(path=None):
+    path = Path(path) if path else ROOT / "config.toml"
+    cfg = Config(replays_dir=_default_replays_dir())
+    if path.exists():
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+        for k, v in data.items():
+            if hasattr(cfg, k):
+                setattr(cfg, k, type(getattr(cfg, k))(v))
+    for attr in ("db_path", "log_file"):
+        p = Path(os.path.expandvars(getattr(cfg, attr)))
+        setattr(cfg, attr, str(p if p.is_absolute() else ROOT / p))
+    cfg.replays_dir = os.path.expandvars(cfg.replays_dir)
+    return cfg

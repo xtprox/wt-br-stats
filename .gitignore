@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+config.toml
+*.sqlite
+*.sqlite-journal
+*.log
+.venv/

@@ -1,0 +1,37 @@
+"""Human-readable vehicle names from the public War Thunder datamine (units.csv)."""
+import csv
+import io
+import logging
+import urllib.request
+
+URL = "https://raw.githubusercontent.com/gszabi99/War-Thunder-Datamine/master/lang.vromfs.bin_u/lang/units.csv"
+COLUMNS = {"english": "<English>", "ukrainian": "<Ukrainian>", "russian": "<Russian>",
+           "german": "<German>", "french": "<French>", "polish": "<Polish>"}
+log = logging.getLogger(__name__)
+
+
+def fetch(language="english", timeout=60):
+    col = COLUMNS.get(language.lower(), "<English>")
+    req = urllib.request.Request(URL, headers={"User-Agent": "wt-br-stats"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        text = r.read().decode("utf-8", "replace")
+    reader = csv.DictReader(io.StringIO(text), delimiter=";")
+    names = {}
+    for row in reader:
+        key = row.get("<ID|readonly|noverify>") or ""
+        if key.endswith("_shop"):
+            name = (row.get(col) or row.get("<English>") or "").strip()
+            if name:
+                names[key[:-5]] = name
+    return names
+
+
+def refresh(db, language="english"):
+    try:
+        names = fetch(language)
+    except Exception as e:  # network is optional
+        log.warning("could not download vehicle names: %s", e)
+        return 0
+    db.save_unit_names(names)
+    log.info("loaded %d vehicle names", len(names))
+    return len(names)

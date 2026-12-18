@@ -1,0 +1,130 @@
+"""Read battle data from War Thunder client replays (.wrpl)."""
+import os
+import re
+import struct
+from datetime import datetime
+
+from . import blk
+
+MAGIC = 0x1000ACE5
+REZ_OFFSET_POS = 0x2AC          # u32: offset of the results BLK, 0 while the battle is running
+GROUND_TYPES = {"tank", "light_tank", "medium_tank", "heavy_tank", "tank_destroyer", "SPAA", "spaa"}
+NAVAL_HINTS = ("boat", "ship", "destroyer", "cruiser", "frigate", "battleship", "submarine")
+STEP_LABELS = {0: "0.0", 1: "+0.3", 2: "+0.7", 3: "+1.0"}
+FILENAME_TIME = re.compile(r"(\d{4})\.(\d{2})\.(\d{2}) (\d{2})\.(\d{2})\.(\d{2})")
+
+
+class NotReady(Exception):
+    """The replay has no results block yet (battle still running or file being written)."""
+
+
+class Unsupported(Exception):
+    """The replay is complete but holds no usable lineup data."""
+
+
+def rank_to_br(rank):
+    return round(rank / 3 + 1, 1)
+
+
+def _cstr(d, off, size):
+    return d[off:off + size].split(b"\0")[0].decode("utf-8", "replace")
+
+
+def _started_at(path):
+    m = FILENAME_TIME.search(os.path.basename(path))
+    if m:
+        return datetime(*map(int, m.groups())).isoformat(sep=" ")
+    return datetime.fromtimestamp(os.path.getmtime(path)).isoformat(sep=" ", timespec="seconds")
+
+
+def _crafts(info):
+    crafts = info.get("crafts_info") or {}
+    items = [c for c in crafts.values() if isinstance(c, dict) and "name" in c]
+    items.sort(key=lambda c: (-int(c.get("mrank", 0)), c.get("name", "")))
+    return [{"unit": c["name"], "type": c.get("type", ""), "br": rank_to_br(int(c.get("mrank", 0))),
+             "rank": int(c.get("rank", 0))} for c in items]
+
+
+def _mode(units, level, mission):
+    types = {u["type"] for u in units}
+    if types & GROUND_TYPES:
+        return "ground"
+    if any(h in t.lower() for t in types for h in NAVAL_HINTS):
+        return "naval"
+    if types:
+        return "air"
+    return "air" if level.startswith("air_") or "_BfD" in mission else "ground"
+
+
+def read(path, my_user_id=None):
+    with open(path, "rb") as f:
+        d = f.read()
+    if len(d) < 0x400 or struct.unpack_from("<I", d, 0)[0] != MAGIC:
+        raise Unsupported("not a War Thunder replay")
+    level = os.path.basename(_cstr(d, 8, 128)).replace(".bin", "")
+    mission = _cstr(d, 8 + 128 + 260, 128)
+    rez = struct.unpack_from("<I", d, REZ_OFFSET_POS)[0]
+    if not rez or rez >= len(d):
+        raise NotReady("no results block yet")
+
+    try:
+        res = blk.to_dict(blk.parse(d[rez:]))
+    except (blk.BlkError, IndexError, struct.error, ValueError) as e:
+        raise Unsupported("cannot read results block: %s" % e)
+
+    me_id = str(my_user_id or res.get("authorUserId") or "")
+    infos = (res.get("uiScriptsData") or {}).get("playersInfo") or {}
+    infos = [v for v in infos.values() if isinstance(v, dict) and "mrank" in v]
+    if not infos:
+        raise Unsupported("results hold no player lineups")
+
+    stats = res.get("player") or []
+    if isinstance(stats, dict):
+        stats = [stats]
+    stats_by_id = {str(s.get("userId")): s for s in stats if isinstance(s, dict)}
+
+    players = []
+    for p in infos:
+        uid = str(p.get("id"))
+        s = stats_by_id.get(uid, {})
+        units = _crafts(p)
+        players.append({
+            "user_id": uid, "name": p.get("name", ""), "clan": p.get("clanTag", ""),
+            "team": int(p.get("team", 0)), "country": str(p.get("country", "")).replace("country_", ""),
+            "rank": int(p["mrank"]), "br": rank_to_br(int(p["mrank"])), "units": units,
+            "kills": int(s.get("groundKills", 0)) + int(s.get("kills", 0)),
+            "deaths": int(s.get("deaths", 0)), "score": int(s.get("score", 0)),
+        })
+
+    me = next((p for p in players if p["user_id"] == me_id), None)
+    if me is None:
+        raise Unsupported("player %s not found in this replay" % me_id)
+
+    max_rank = max(p["rank"] for p in players)
+    min_rank = min(p["rank"] for p in players)
+    steps = max_rank - me["rank"]
+    status = res.get("status")
+    return {
+        "file": os.path.basename(path),
+        "started_at": _started_at(path),
+        "level": level,
+        "mission": mission,
+        "mode": _mode(me["units"], level, mission),
+        "result": {"success": "win", "fail": "loss"}.get(status, "unknown"),
+        "time_played": round(float(res.get("timePlayed", 0) or 0)),
+        "my_user_id": me_id,
+        "my_name": me["name"],
+        "country": me["country"],
+        "my_rank": me["rank"],
+        "my_br": me["br"],
+        "battle_br": rank_to_br(max_rank),
+        "battle_min_br": rank_to_br(min_rank),
+        "delta_steps": steps,
+        "delta": STEP_LABELS.get(steps, "%+.1f" % (steps / 3)),
+        "players_count": len(players),
+        "players_above": sum(1 for p in players if p["rank"] > me["rank"]),
+        "players_top": sum(1 for p in players if p["rank"] == max_rank),
+        "my_kills": me["kills"], "my_deaths": me["deaths"], "my_score": me["score"],
+        "units": me["units"],
+        "players": players,
+    }

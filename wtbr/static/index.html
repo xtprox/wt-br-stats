@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>War Thunder: БР боїв</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0;
+  --text-primary: #191919; --text-secondary: #666666; --grid: #ececec;
+  --s0: #84b9f3; --s1: #338ced; --s2: #1b64be; --s3: #0e3d7e;
+  --win: #006c10; --loss: #c0392b; --accent: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --border: #2c2c2c;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #262626;
+    --s0: #b6d5f8; --s1: #6aabf1; --s2: #257de0; --s3: #1757ac;
+    --win: #3ccf55; --loss: #eb6263; --accent: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 20px 28px 8px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; }
+h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+.muted { color: var(--text-secondary); }
+main { padding: 8px 28px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 1400px; }
+main > *, .row2 > * { min-width: 0; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+.filters label { display: grid; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+select, input, button { font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 5px 10px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tile .l { font-size: 12px; color: var(--text-secondary); }
+.row2 { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(420px, 2fr); gap: 16px; }
+@media (max-width: 900px) { .row2 { grid-template-columns: 1fr; } }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.chart-head h2 { margin: 0; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+svg text { fill: var(--text-secondary); font-size: 11px; }
+svg .val { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
+.hit { fill: transparent; }
+.mark:hover, .hitgroup:hover .mark { opacity: .85; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.15); display: none; z-index: 10; max-width: 320px; }
+i.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { font-size: 12px; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); cursor: pointer; }
+td.num, th.num { text-align: right; }
+td.wrap { white-space: normal; min-width: 220px; }
+.scroll { max-height: 520px; overflow: auto; }
+.pill { display: inline-block; min-width: 42px; text-align: center; padding: 1px 6px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+.win { color: var(--win); } .loss { color: var(--loss); }
+.alias { border: 0; border-bottom: 1px dashed var(--border); border-radius: 0; padding: 2px 0; width: 160px; background: transparent; }
+.empty { padding: 30px; text-align: center; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<header>
+  <h1>War Thunder: БР боїв</h1>
+  <span class="muted" id="status"></span>
+  <button id="scan">Перевірити реплеї зараз</button>
+</header>
+<main>
+  <section class="card filters" aria-label="Фільтри">
+    <label>Режим
+      <select id="f-mode"><option value="">усі</option><option value="ground">наземні</option><option value="air">авіація</option><option value="naval">флот</option></select>
+    </label>
+    <label>Сетап <select id="f-setup"></select></label>
+    <label>Від <input type="date" id="f-from"></label>
+    <label>До <input type="date" id="f-to"></label>
+    <label>Сесія (перерва між боями > 90 хв) <select id="f-session"></select></label>
+    <button id="f-reset">Скинути</button>
+  </section>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="row2">
+    <div class="card">
+      <div class="chart-head">
+        <h2>Розподіл: на скільки БР бою вищий за твій</h2>
+        <div class="seg" role="group" aria-label="Тип графіка">
+          <button data-kind="bar" aria-pressed="true">Стовпці</button><button data-kind="pie" aria-pressed="false">Кругова</button>
+        </div>
+      </div>
+      <div id="dist"></div>
+    </div>
+    <div class="card">
+      <div class="chart-head"><h2>По сесіях</h2><span class="muted" id="sess-note"></span></div>
+      <div id="sessions"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Сетапи</h2>
+    <div class="scroll"><table id="setups"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Бої</h2>
+    <div class="scroll"><table id="battles"></table></div>
+  </section>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const STEPS = ["0.0", "+0.3", "+0.7", "+1.0"];
+const STEP_TEXT = ["ти на топ БР", "+0.3", "+0.7", "+1.0 (повний аптір)"];
+const COLORS = () => [0,1,2,3].map(i => getComputedStyle(document.documentElement).getPropertyValue("--s" + i).trim());
+const RESULT = {win: "перемога", loss: "поразка", unknown: "-"};
+const COUNTRY = {usa:"США", germany:"Німеччина", ussr:"СРСР", britain:"Британія", japan:"Японія", china:"Китай",
+  italy:"Італія", france:"Франція", sweden:"Швеція", israel:"Ізраїль"};
+let DATA = {battles: [], setups: [], names: {}, meta: {}};
+let chartKind = "bar";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const unitName = u => DATA.names[u] || u;
+const pct = (a, b) => b ? Math.round(a * 100 / b) + "%" : "-";
+const setupByKey = () => Object.fromEntries(DATA.setups.map(s => [s.key, s]));
+function setupLabel(s) {
+  if (!s) return "?";
+  if (s.alias) return s.alias;
+  const top = s.units.slice(0, 3).map(u => unitName(u.unit)).join(", ");
+  return `${COUNTRY[s.country] || s.country} ${s.br.toFixed(1)} · ${top}${s.units.length > 3 ? "…" : ""}`;
+}
+function stepIndex(b) { return Math.max(0, Math.min(3, b.delta_steps)); }
+
+// ---- sessions: battles separated by more than 90 minutes ----
+function withSessions(battles) {
+  let sid = 0, prev = null;
+  return battles.map(b => {
+    const t = new Date(b.started_at.replace(" ", "T")).getTime();
+    if (prev === null || t - prev > 90 * 60 * 1000) sid++;
+    prev = t + (b.time_played || 0) * 1000;
+    return {...b, session: sid};
+  });
+}
+
+function filtered() {
+  const mode = $("#f-mode").value, setup = $("#f-setup").value, from = $("#f-from").value,
+        to = $("#f-to").value, sess = $("#f-session").value;
+  return ALL.filter(b => (!mode || b.mode === mode) && (!setup || b.setup_key === setup)
+    && (!from || b.started_at.slice(0, 10) >= from) && (!to || b.started_at.slice(0, 10) <= to)
+    && (!sess || String(b.session) === sess));
+}
+let ALL = [];
+
+function fillFilters() {
+  const keep = $("#f-setup").value, keepS = $("#f-session").value;
+  const sk = setupByKey();
+  $("#f-setup").innerHTML = '<option value="">усі</option>' + DATA.setups.filter(s => s.battles)
+    .map(s => `<option value="${s.key}">${esc(setupLabel(s))} (${s.battles})</option>`).join("");
+  $("#f-setup").value = keep;
+  const sessions = {};
+  ALL.forEach(b => { (sessions[b.session] ||= []).push(b); });
+  $("#f-session").innerHTML = '<option value="">усі</option>' + Object.entries(sessions).reverse()
+    .map(([id, bs]) => `<option value="${id}">${bs[0].started_at.slice(0, 16)} (${bs.length})</option>`).join("");
+  $("#f-session").value = keepS;
+}
+
+// ---- tooltip ----
+const tip = $("#tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block"; moveTip(e); }
+function moveTip(e) {
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+function bindTips(root) {
+  root.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("mouseenter", e => showTip(e, el.dataset.tip));
+    el.addEventListener("mousemove", moveTip);
+    el.addEventListener("mouseleave", hideTip);
+  });
+}
+
+// ---- charts ----
+function counts(bs) { const c = [0,0,0,0]; bs.forEach(b => c[stepIndex(b)]++); return c; }
+function swatch(i) { return `<i class="sw" style="background:${COLORS()[i]}"></i>`; }
+
+function drawDist(bs) {
+  const el = $("#dist"), c = counts(bs), n = bs.length, col = COLORS();
+  if (!n) { el.innerHTML = '<div class="empty">Немає боїв для цього фільтра</div>'; return; }
+  if (chartKind === "bar") {
+    const W = 460, H = 260, pl = 34, pr = 10, pt = 22, pb = 40, iw = W - pl - pr, ih = H - pt - pb;
+    const max = Math.max(...c), nice = Math.max(1, Math.ceil(max / 5) * 5 || 1), slot = iw / 4, bw = Math.min(64, slot * 0.6);
+    let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Розподіл боїв за різницею БР">`;
+    for (let t = 0; t <= 5; t++) {
+      const v = nice * t / 5, y = pt + ih - ih * v / nice;
+      s += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--grid)"/>`;
+      s += `<text x="${pl - 6}" y="${y + 4}" text-anchor="end">${Math.round(v)}</text>`;
+    }
+    c.forEach((v, i) => {
+      const x = pl + slot * i + (slot - bw) / 2, h = ih * v / nice, y = pt + ih - h, r = Math.min(4, h / 2);
+      const path = h > 0 ? `M${x},${pt + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${pt + ih} Z` : "";
+      const t = `${swatch(i)}<b>${STEP_TEXT[i]}</b><br>${v} боїв · ${pct(v, n)}`;
+      s += `<g class="hitgroup" data-tip="${esc(t)}"><rect class="hit" x="${pl + slot * i}" y="${pt}" width="${slot}" height="${ih}"/>`;
+      if (path) s += `<path class="mark" d="${path}" fill="${col[i]}"/>`;
+      s += `<text class="val" x="${x + bw / 2}" y="${y - 6}" text-anchor="middle">${v} · ${pct(v, n)}</text></g>`;
+      s += `<text x="${pl + slot * i + slot / 2}" y="${H - pb + 18}" text-anchor="middle">${STEPS[i]}</text>`;
+    });
+    s += `<text x="${pl + iw / 2}" y="${H - 4}" text-anchor="middle">БР бою мінус твій БР</text></svg>`;
+    el.innerHTML = s;
+  } else {
+    const W = 460, H = 260, cx = 130, cy = 130, R = 110, r0 = 62;
+    let a = -Math.PI / 2, s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Розподіл боїв за різницею БР">`;
+    c.forEach((v, i) => {
+      if (!v) return;
+      const da = v / n * Math.PI * 2, a2 = a + da, big = da > Math.PI ? 1 : 0;
+      const p = (rr, ang) => `${cx + rr * Math.cos(ang)},${cy + rr * Math.sin(ang)}`;
+      const t = `${swatch(i)}<b>${STEP_TEXT[i]}</b><br>${v} боїв · ${pct(v, n)}`;
+      const d = v === n
+        ? `M${cx - R},${cy} a${R},${R} 0 1,0 ${2 * R},0 a${R},${R} 0 1,0 ${-2 * R},0 M${cx - r0},${cy} a${r0},${r0} 0 1,1 ${2 * r0},0 a${r0},${r0} 0 1,1 ${-2 * r0},0`
+        : `M${p(R, a)} A${R},${R} 0 ${big},1 ${p(R, a2)} L${p(r0, a2)} A${r0},${r0} 0 ${big},0 ${p(r0, a)} Z`;
+      s += `<path class="mark" data-tip="${esc(t)}" d="${d}" fill="${col[i]}" fill-rule="evenodd" stroke="var(--surface-1)" stroke-width="2"/>`;
+      a = a2;
+    });
+    s += `<text class="val" x="${cx}" y="${cy - 2}" text-anchor="middle" style="font-size:22px">${n}</text>`;
+    s += `<text x="${cx}" y="${cy + 16}" text-anchor="middle">боїв</text>`;
+    c.forEach((v, i) => {
+      const y = 62 + i * 38;
+      s += `<rect x="270" y="${y - 10}" width="12" height="12" rx="2" fill="${col[i]}"/>`;
+      s += `<text x="290" y="${y}" class="val">${STEPS[i]}</text><text x="330" y="${y}">${v} · ${pct(v, n)}</text>`;
+    });
+    el.innerHTML = s + "</svg>";
+  }
+  bindTips(el);
+}
+
+function drawSessions(bs) {
+  const el = $("#sessions"), col = COLORS();
+  const groups = {};
+  bs.forEach(b => { (groups[b.session] ||= []).push(b); });
+  const ids = Object.keys(groups).map(Number).sort((a, b) => a - b).slice(-30);
+  $("#sess-note").textContent = ids.length ? `останні ${ids.length}, частка боїв` : "";
+  if (!ids.length) { el.innerHTML = '<div class="empty">Немає боїв для цього фільтра</div>'; return; }
+  const W = 760, H = 280, pl = 40, pr = 10, pt = 14, pb = 50, iw = W - pl - pr, ih = H - pt - pb;
+  const slot = iw / Math.max(ids.length, 6), bw = Math.min(40, slot * 0.7);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Розподіл різниці БР по сесіях">`;
+  [0, 25, 50, 75, 100].forEach(v => {
+    const y = pt + ih - ih * v / 100;
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${pl - 6}" y="${y + 4}" text-anchor="end">${v}%</text>`;
+  });
+  ids.forEach((id, k) => {
+    const g = groups[id], c = counts(g), n = g.length, x = pl + slot * k + (slot - bw) / 2;
+    let y = pt + ih;
+    const rows = c.map((v, i) => `${swatch(i)}${STEP_TEXT[i]}: <b>${v}</b> (${pct(v, n)})`).reverse().join("<br>");
+    const t = `<b>${g[0].started_at.slice(0, 16)}</b> · ${n} боїв<br>${rows}`;
+    s += `<g class="hitgroup" data-tip="${esc(t)}"><rect class="hit" x="${pl + slot * k}" y="${pt}" width="${slot}" height="${ih}"/>`;
+    const segs = c.map((v, i) => ({v, i})).filter(o => o.v);
+    segs.forEach((o, j) => {
+      const h = ih * o.v / n, top = j === segs.length - 1;
+      const gap = top ? 0 : 2, yy = y - h + gap, hh = Math.max(0, h - gap), r = top ? Math.min(4, hh / 2) : 0;
+      s += `<path class="mark" fill="${col[o.i]}" d="M${x},${yy + hh} V${yy + r} Q${x},${yy} ${x + r},${yy} H${x + bw - r} Q${x + bw},${yy} ${x + bw},${yy + r} V${yy + hh} Z"/>`;
+      y -= h;
+    });
+    s += `</g><text x="${pl + slot * k + slot / 2}" y="${pt + ih + 14}" text-anchor="middle">${n}</text>`;
+    if (ids.length <= 12 || k % Math.ceil(ids.length / 12) === 0)
+      s += `<text x="${pl + slot * k + slot / 2}" y="${pt + ih + 30}" text-anchor="middle">${g[0].started_at.slice(5, 10).replace("-", ".")}</text>`;
+  });
+  s += `<text x="${pl - 6}" y="${pt + ih + 14}" text-anchor="end">боїв</text></svg>`;
+  el.innerHTML = s;
+  bindTips(el);
+  $("#legend").innerHTML = STEPS.map((t, i) => `<span>${swatch(i)}${STEP_TEXT[i]}</span>`).join("");
+}
+
+function drawTiles(bs) {
+  const n = bs.length, c = counts(bs), wins = bs.filter(b => b.result === "win").length,
+        known = bs.filter(b => b.result !== "unknown").length;
+  const avg = n ? (bs.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2) : "-";
+  const tiles = [[n, "боїв"], [pct(c[0], n), "ти на топ БР"], [pct(c[3], n), "повний аптір +1.0"],
+                 [n ? "+" + avg : "-", "середній аптір"], [pct(wins, known), "перемог (де відомо)"]];
+  $("#tiles").innerHTML = tiles.map(([v, l]) => `<div class="card tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+}
+
+function drawSetups(bs) {
+  const sk = setupByKey(), by = {};
+  bs.forEach(b => { (by[b.setup_key] ||= []).push(b); });
+  const rows = Object.entries(by).sort((a, b) => b[1].length - a[1].length);
+  let h = `<thead><tr><th>Сетап</th><th>Назва (можна змінити)</th><th class="num">Боїв</th>` +
+    STEPS.map((s, i) => `<th class="num">${swatch(i)}${s}</th>`).join("") + `<th class="num">Сер. аптір</th><th class="num">Перемог</th><th>Техніка</th></tr></thead><tbody>`;
+  rows.forEach(([key, g]) => {
+    const s = sk[key], c = counts(g), n = g.length, wins = g.filter(b => b.result === "win").length,
+          known = g.filter(b => b.result !== "unknown").length;
+    h += `<tr><td>${esc(COUNTRY[s?.country] || s?.country)} ${s ? s.br.toFixed(1) : ""}</td>
+      <td><input class="alias" data-key="${key}" value="${esc(s?.alias || "")}" placeholder="${esc(setupLabel({...s, alias: null}))}"></td>
+      <td class="num">${n}</td>${c.map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("")}
+      <td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td>
+      <td class="num">${pct(wins, known)}</td>
+      <td class="wrap muted">${s ? s.units.map(u => `${esc(unitName(u.unit))} (${u.br.toFixed(1)})`).join(", ") : ""}</td></tr>`;
+  });
+  $("#setups").innerHTML = h + "</tbody>";
+  document.querySelectorAll(".alias").forEach(inp => inp.addEventListener("change", async () => {
+    await fetch("/api/setups/" + inp.dataset.key, {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({alias: inp.value})});
+    await load();
+  }));
+}
+
+let sortCol = "started_at", sortDir = -1;
+function drawBattles(bs) {
+  const sk = setupByKey(), col = COLORS();
+  const cols = [["started_at", "Дата"], ["level", "Карта"], ["mode", "Режим"], ["setup_key", "Сетап"],
+    ["my_br", "Твій БР", 1], ["battle_br", "БР бою", 1], ["delta_steps", "Різниця", 1],
+    ["players_above", "Гравців вище", 1], ["result", "Результат"], ["my_kills", "Знищено", 1], ["my_deaths", "Смертей", 1]];
+  const rows = [...bs].sort((a, b) => (a[sortCol] > b[sortCol] ? 1 : a[sortCol] < b[sortCol] ? -1 : 0) * sortDir);
+  let h = "<thead><tr>" + cols.map(([k, t, num]) => `<th data-k="${k}" class="${num ? "num" : ""}">${t}${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>";
+  rows.forEach(b => {
+    const i = stepIndex(b);
+    h += `<tr title="${esc(b.file)}"><td>${b.started_at.slice(0, 16)}</td><td>${esc(b.level.replace(/^avg_/, ""))}</td>
+      <td>${{ground: "наземний", air: "авіа", naval: "флот"}[b.mode] || b.mode}</td><td>${esc(setupLabel(sk[b.setup_key]))}</td>
+      <td class="num">${b.my_br.toFixed(1)}</td><td class="num">${b.battle_min_br.toFixed(1)}-${b.battle_br.toFixed(1)}</td>
+      <td class="num"><span class="pill" style="background:${col[i]};color:${i < 2 ? "#0e2a52" : "#fff"}">${b.delta}</span></td>
+      <td class="num">${b.players_above} / ${b.players_count}</td>
+      <td class="${b.result}">${RESULT[b.result] || b.result}</td><td class="num">${b.my_kills}</td><td class="num">${b.my_deaths}</td></tr>`;
+  });
+  $("#battles").innerHTML = h + "</tbody>";
+  $("#battles").querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.k; sortDir = sortCol === k ? -sortDir : -1; sortCol = k; drawBattles(filtered());
+  }));
+}
+
+function render() {
+  const bs = filtered();
+  drawTiles(bs); drawDist(bs); drawSessions(bs); drawSetups(bs); drawBattles(bs);
+  const m = DATA.meta;
+  $("#status").textContent = `Останній файл: ${m.last_file || "-"} · перевірено: ${m.last_scan || "-"}`;
+}
+
+async function load() {
+  const r = await fetch("/api/data");
+  DATA = await r.json();
+  ALL = withSessions(DATA.battles);
+  fillFilters();
+  render();
+}
+
+["#f-mode", "#f-setup", "#f-from", "#f-to", "#f-session"].forEach(s => $(s).addEventListener("change", render));
+$("#f-reset").addEventListener("click", () => {
+  ["#f-mode", "#f-setup", "#f-from", "#f-to", "#f-session"].forEach(s => $(s).value = ""); render();
+});
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  chartKind = b.dataset.kind;
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  drawDist(filtered());
+}));
+$("#scan").addEventListener("click", async () => {
+  $("#scan").disabled = true;
+  try { await fetch("/api/scan", {method: "POST"}); await load(); } finally { $("#scan").disabled = false; }
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

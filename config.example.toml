@@ -1,0 +1,22 @@
+# Copy to config.toml and adjust. Every key is optional.
+
+# Folder with War Thunder client replays (enable "Autosave replays" in the game).
+# Default: %LOCALAPPDATA%\WarThunder\Replays
+# replays_dir = 'C:\Users\you\AppData\Local\WarThunder\Replays'
+
+# How often to look for new replays, seconds.
+scan_interval_sec = 150
+
+# Dashboard address: http://localhost:8787/
+host = "127.0.0.1"
+port = 8787
+
+# SQLite database and log, relative to the project folder.
+db_path = "wtbr.sqlite"
+log_file = "wtbr.log"
+
+# Your account ID. Empty = the author of each replay (that is you for your own replays).
+my_user_id = ""
+
+# Language for vehicle names: english, ukrainian, russian, german, french, polish
+names_language = "english"
