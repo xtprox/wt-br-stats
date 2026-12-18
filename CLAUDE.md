@@ -14,7 +14,7 @@ Main metric: how much higher the maximum battle BR (the highest setup BR among a
 - The server listens only on `127.0.0.1`. POST requests are accepted only from the same Origin. The port is opened exclusively: a second copy exits with an error instead of silently sharing the port (Windows allows that by default).
 - Vehicle names are optionally pulled from the datamine (`units.csv` from gszabi99/War-Thunder-Datamine). Without network access, internal IDs are shown.
 - No Russian localization anywhere in the app, including vehicle names and dashboard translations (`ru` is rejected in `i18n.py`).
-- Dashboard text lives only in `wtbr/locales/<code>.json`, never hardcoded in `index.html`. `en.json` is the default, the fallback for missing keys and the example for translators. The language is set by `language` in `config.toml`.
+- Dashboard text lives only in `wtbr/locales/<code>.json`, never hardcoded in `index.html`. `en.json` is the default, the fallback for missing keys and the example for translators. The language selector keeps its choice in the `wtbr_lang` cookie (the server reads it when rendering the page); without a valid cookie `language` from `config.toml` is used.
 
 ## The .wrpl format (reverse engineered, there is no official documentation)
 - Magic `0x1000ACE5` (bytes `e5 ac 00 10`) at address 0.
@@ -44,8 +44,8 @@ Main metric: how much higher the maximum battle BR (the highest setup BR among a
 - `wtbr/replay.py`: `read(path, my_user_id)` returns a battle dictionary or raises `NotReady`/`Unsupported`.
 - `wtbr/db.py`: schema and access. Tables: `files` (processing state of each file), `battles`, `players`, `setups` (key = sha1 of the country, mode and sorted vehicle list; `alias` is edited from the dashboard), `unit_names`, `meta` (`last_file`, `last_file_mtime`, `last_scan`).
 - `wtbr/scanner.py`: periodic scanning. A file is processed again only if its size or mtime has changed. Files less than 20 s old are skipped because they are still being written.
-- `wtbr/server.py`: `GET /`, `GET /api/data`, `GET /api/status` (data version + meta; the dashboard polls it every 5 s and reloads the data only when the version changes), `POST /api/scan`, `POST /api/setups/<key>` with `{alias}`.
-- `wtbr/i18n.py`: `load(code)` returns the language code and the strings merged over English. `server.py` embeds them in the page in place of `/*LOCALE*/null`.
+- `wtbr/server.py`: `GET /`, `GET /api/data`, `GET /api/status` (data version + meta; the dashboard polls it every 5 s and reloads the data only when the version changes), `GET /api/locales/<code>` (strings for switching the language without a reload), `POST /api/scan`, `POST /api/setups/<key>` with `{alias}`.
+- `wtbr/i18n.py`: `load(code)` returns the language code and the strings merged over English, `available()` lists the codes that have a file. `server.py` embeds them in the page in place of `/*LOCALE*/null`.
 - `wtbr/static/index.html`: dashboard. `tr(key)` gives plain text, `t(key)` gives text escaped for HTML. Filters, chart type and sorting are kept in `localStorage` under `view`. Session = battles with breaks of no more than 90 min. Step colors (`--s0`..`--s3`) have two schemes, kept in `localStorage`: `burn` (default, green 0.0 to red +1.0) and `blue` (light to dark). A new scheme needs light and dark CSS values, an entry in `STEP_INK`, an `<option>` and a `colors_<name>` text.
 - `wtbr/__main__.py`: `python -m wtbr run|scan|names`.
 

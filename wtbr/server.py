@@ -1,6 +1,7 @@
 """Local HTTP server for the dashboard and its JSON API."""
 import json
 import logging
+import re
 import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
@@ -9,12 +10,24 @@ from urllib.parse import urlparse
 from . import i18n
 
 log = logging.getLogger(__name__)
+# set by the dashboard's language selector; cookies are shared by all ports of localhost, hence the prefix
+LANG_COOKIE = re.compile(r"(?:^|;)\s*wtbr_lang=([A-Za-z-]+)")
+
+
+def pick_language(cookies, default):
+    """The language from the cookie if it is still available, otherwise the one from the config."""
+    m = LANG_COOKIE.search(cookies or "")
+    return m[1] if m and m[1] in i18n.available() else default
+
+
+def locale_data(language):
+    lang, strings = i18n.load(language)
+    return {"lang": lang, "strings": strings}
 
 
 def render_page(template, language):
-    lang, strings = i18n.load(language)
     # "<" is escaped so that a translation cannot close the script tag
-    data = json.dumps({"lang": lang, "strings": strings}).replace("<", "\\u003c")
+    data = json.dumps({**locale_data(language), "available": i18n.available()}).replace("<", "\\u003c")
     return template.replace(b"/*LOCALE*/null", data.encode("ascii"))
 
 
@@ -40,7 +53,8 @@ def make_handler(db, scanner, language):
         def do_GET(self):
             path = urlparse(self.path).path
             if path in ("/", "/index.html"):
-                return self._send(200, render_page(page, language), "text/html; charset=utf-8")
+                lang = pick_language(self.headers.get("Cookie"), language)
+                return self._send(200, render_page(page, lang), "text/html; charset=utf-8")
             if path == "/favicon.ico":
                 return self._send(204, b"", "image/x-icon")
             if path == "/api/data":
@@ -49,6 +63,10 @@ def make_handler(db, scanner, language):
                                         "names": db.unit_names(), "meta": db.meta()})
             if path == "/api/status":
                 return self._send(200, {"version": db.version(), "meta": db.meta()})
+            if path.startswith("/api/locales/"):
+                code = path.rsplit("/", 1)[-1]
+                if code in i18n.available():
+                    return self._send(200, locale_data(code))
             return self._send(404, {"error": "not found"})
 
         def do_POST(self):
