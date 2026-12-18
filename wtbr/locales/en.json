@@ -1,5 +1,5 @@
 {
-  "title": "War Thunder: battle BR",
+  "title": "War Thunder: Battle BR",
   "scan_now": "Check replays now",
   "language": "Language",
   "theme": "Theme",
@@ -28,7 +28,7 @@
   "mode_naval": "naval",
 
   "tile_battles": "battles",
-  "tile_top_br": "you are top BR",
+  "tile_top_br": "downtier +0.0",
   "tile_full_uptier": "full uptier +1.0",
   "tile_avg_uptier": "average uptier",
   "tile_wins": "wins (where known)",
@@ -46,7 +46,7 @@
   "chart_bars": "Bars",
   "chart_pie": "Pie",
   "chart_battles": "battles",
-  "step_top_br": "you are top BR",
+  "step_top_br": "+0.0 (downtier)",
   "step_full_uptier": "+1.0 (full uptier)",
 
   "sessions_title": "By session",

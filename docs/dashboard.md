@@ -64,7 +64,7 @@ The browser remembers the filters too. If the numbers look too low, check whethe
 | Tile | Meaning |
 |---|---|
 | battles | number of battles that match the filters |
-| you are top BR | share of battles with a difference of `0.0` |
+| downtier +0.0 | share of battles with a difference of `0.0`: you are top BR |
 | full uptier +1.0 | share of battles with a difference of `+1.0` |
 | average uptier | average difference over all battles. `+0.00` means always top BR, `+1.00` means always a full uptier |
 | wins (where known) | share of wins among battles with a known result. Battles without a recorded result are left out, usually the ones you left before the end. If you mostly leave battles that are being lost, the real share is lower |
