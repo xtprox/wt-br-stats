@@ -107,6 +107,9 @@ td.wrap { white-space: normal; min-width: 220px; }
       <select id="f-mode"><option value="" data-i18n="filter_all"></option><option value="ground" data-i18n="mode_ground"></option><option value="air" data-i18n="mode_air"></option><option value="naval" data-i18n="mode_naval"></option></select>
     </label>
     <label><span data-i18n="filter_setup"></span> <select id="f-setup"></select></label>
+    <label><span data-i18n="battles_result"></span>
+      <select id="f-result"><option value="" data-i18n="filter_all"></option><option value="win" data-i18n="result_win"></option><option value="loss" data-i18n="result_loss"></option><option value="unknown" data-i18n="filter_result_unknown"></option></select>
+    </label>
     <label><span data-i18n="filter_from"></span> <input type="date" id="f-from"></label>
     <label><span data-i18n="filter_to"></span> <input type="date" id="f-to"></label>
     <label><span data-i18n="filter_session"></span> <select id="f-session"></select></label>
@@ -138,7 +141,7 @@ td.wrap { white-space: normal; min-width: 220px; }
   </section>
 
   <section class="card">
-    <h2 data-i18n="battles_title"></h2>
+    <div class="chart-head"><h2 data-i18n="battles_title"></h2><button id="export" data-i18n="battles_export"></button></div>
     <div class="scroll"><table id="battles"></table></div>
   </section>
 </main>
@@ -184,7 +187,7 @@ let DATA = {battles: [], setups: [], names: {}, meta: {}};
 const $ = s => document.querySelector(s);
 
 // ---- remembered view: filters, chart type and sorting, kept in this browser ----
-const FILTERS = ["mode", "setup", "from", "to", "session"];
+const FILTERS = ["mode", "setup", "result", "from", "to", "session"];
 let view = {};
 try { view = JSON.parse(localStorage.getItem("view")) || {}; } catch { /* damaged value, use defaults */ }
 function saveView(changes) {
@@ -221,10 +224,10 @@ function withSessions(battles) {
 
 function filtered() {
   const mode = $("#f-mode").value, setup = $("#f-setup").value, from = $("#f-from").value,
-        to = $("#f-to").value, sess = $("#f-session").value;
+        to = $("#f-to").value, sess = $("#f-session").value, result = $("#f-result").value;
   return ALL.filter(b => (!mode || b.mode === mode) && (!setup || b.setup_key === setup)
     && (!from || b.started_at.slice(0, 10) >= from) && (!to || b.started_at.slice(0, 10) <= to)
-    && (!sess || b.session_start === sess));
+    && (!sess || b.session_start === sess) && (!result || b.result === result));
 }
 let ALL = [];
 
@@ -396,14 +399,18 @@ async function saveAlias(inp, error) {
 }
 
 let sortCol = view.sortCol || "started_at", sortDir = view.sortDir || -1;
+function sortedBattles(bs) {
+  // setups sort by the label shown in the table, not by the internal key
+  const sk = setupByKey(), sortValue = b => sortCol === "setup_key" ? setupLabel(sk[b.setup_key]).toLocaleLowerCase() : b[sortCol];
+  return bs.map(b => [sortValue(b), b]).sort(([a], [b]) => (a > b ? 1 : a < b ? -1 : 0) * sortDir).map(([, b]) => b);
+}
 function drawBattles(bs) {
   const sk = setupByKey(), col = COLORS();
+  $("#export").disabled = !bs.length;
   const cols = [["started_at", "battles_date"], ["level", "battles_map"], ["mode", "battles_mode"], ["setup_key", "battles_setup"],
     ["my_br", "battles_my_br", 1], ["battle_br", "battles_battle_br", 1], ["delta_steps", "battles_difference", 1],
     ["players_above", "battles_players_above", 1], ["result", "battles_result"], ["my_kills", "battles_kills", 1], ["my_deaths", "battles_deaths", 1]];
-  // setups sort by the label shown in the table, not by the internal key
-  const sortValue = b => sortCol === "setup_key" ? setupLabel(sk[b.setup_key]).toLocaleLowerCase() : b[sortCol];
-  const rows = bs.map(b => [sortValue(b), b]).sort(([a], [b]) => (a > b ? 1 : a < b ? -1 : 0) * sortDir).map(([, b]) => b);
+  const rows = sortedBattles(bs);
   let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th data-k="${k}" class="${num ? "num" : ""}">${t(title)}${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(b => {
     const i = stepIndex(b);
@@ -419,6 +426,30 @@ function drawBattles(bs) {
     const k = th.dataset.k; sortDir = sortCol === k ? -sortDir : -1; sortCol = k; saveView({sortCol, sortDir}); drawBattles(filtered());
   }));
 }
+
+// ---- CSV export: the battles in the table, in the same order. Column names and values do not depend on the language ----
+const CSV_COLUMNS = {
+  started_at: b => b.started_at, session_start: b => b.session_start, map: b => b.level, mission: b => b.mission, mode: b => b.mode,
+  country: b => b.country, setup_id: b => b.setup_key, setup_name: (b, s) => s?.alias, vehicles: (b, s) => s ? s.units.map(u => unitName(u.unit)).join("; ") : "",
+  my_br: b => b.my_br.toFixed(1), battle_min_br: b => b.battle_min_br.toFixed(1), battle_br: b => b.battle_br.toFixed(1),
+  difference: b => Number(b.delta).toFixed(1), players_above: b => b.players_above, players_top: b => b.players_top,
+  players_count: b => b.players_count, result: b => b.result, kills: b => b.my_kills, deaths: b => b.my_deaths, score: b => b.my_score,
+  time_played_sec: b => b.time_played, replay_file: b => b.file,
+};
+function battlesCsv(bs) {
+  const sk = setupByKey(), cell = v => /[",\r\n]/.test(v = String(v ?? "")) ? `"${v.replaceAll('"', '""')}"` : v;
+  const rows = bs.map(b => Object.values(CSV_COLUMNS).map(f => f(b, sk[b.setup_key])));
+  return [Object.keys(CSV_COLUMNS), ...rows].map(r => r.map(cell).join(",") + "\r\n").join("");
+}
+$("#export").addEventListener("click", () => {
+  // the byte order mark tells Excel that this is UTF-8
+  const url = URL.createObjectURL(new Blob(["\ufeff" + battlesCsv(sortedBattles(filtered()))], {type: "text/csv"}));
+  const a = document.createElement("a"), d = new Date(), two = n => String(n).padStart(2, "0");
+  a.href = url;
+  a.download = `wt-battles-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
 
 function render() {
   const bs = filtered();
