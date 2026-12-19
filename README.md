@@ -149,7 +149,7 @@ A session on the dashboard is a run of battles with breaks of no more than 90 mi
 python -m unittest
 ```
 
-The tests use made-up replays and temporary folders, and need no network access. To also check the parser on your own replays, set the `WTBR_TEST_REPLAYS` environment variable to the replays folder first.
+The tests use made-up replays and temporary folders, and need no network access. One of them opens the dashboard in Chrome, Edge or Chromium without showing a window, and is skipped if there is none. GitHub runs the tests for every pull request, on Windows and Linux (`.github/workflows/tests.yml`). To also check the parser on your own replays, set the `WTBR_TEST_REPLAYS` environment variable to the replays folder first.
 
 ## Releases
 
