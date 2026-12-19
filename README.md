@@ -35,7 +35,7 @@ cd wt-br-stats
 .\build.bat
 ```
 
-This needs Windows, Python 3.11 or newer and internet access. The script installs [PyInstaller](https://pyinstaller.org/) from `requirements.txt` into a temporary virtual environment, which is removed after the build (your own Python is not changed), and creates `dist/wtbr-<version>-windows-amd64.zip`. The version comes from `wtbr/__init__.py`. You can also double-click `build.bat`, or run `python build_exe.py`, which does the same without waiting for a key at the end.
+This needs Windows, Python 3.11 or newer and internet access. The script installs [PyInstaller](https://pyinstaller.org/) from `requirements.txt` into a temporary virtual environment, which is removed after the build (your own Python is not changed), and creates `dist/wtbr-<version>-windows-amd64.zip`. The version comes from the latest git tag, see [Releases](#releases). You can also double-click `build.bat`, or run `python build_exe.py`, which does the same without waiting for a key at the end.
 
 Unpack the archive into a folder you can write to (not `Program Files`) and start `wtbr.exe`. Then open http://localhost:8787/ . Closing the console window stops the app.
 
@@ -150,6 +150,18 @@ python -m unittest
 ```
 
 The tests use made-up replays and temporary folders, and need no network access. To also check the parser on your own replays, set the `WTBR_TEST_REPLAYS` environment variable to the replays folder first.
+
+## Releases
+
+The version is not stored in the code, the build takes it from git tags such as `v0.1.1`. To make a release, tag an up-to-date `main`, push the tag and build:
+
+```bat
+git tag v0.1.1
+git push <remote> v0.1.1
+.\build.bat
+```
+
+Then attach the archive from `dist` to the release of that tag. An archive built from other code has a longer name: `0.1.1-3-g0fad7f0` is 3 commits after the tag, `-dirty` means uncommitted changes, and `dev` is built without git or tags.
 
 ## Structure
 

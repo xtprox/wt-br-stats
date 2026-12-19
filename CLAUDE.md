@@ -52,7 +52,7 @@ Main metric: how much higher the maximum battle BR (the highest setup BR among a
 - `wtbr/static/index.html`: dashboard. `tr(key)` gives plain text, `t(key)` gives text escaped for HTML. Filters, chart type and sorting are kept in `localStorage` under `view`. Session = battles with breaks of no more than 90 min. Step colors (`--s0`..`--s3`) have two schemes, kept in `localStorage`: `burn` (default, green 0.0 to red +1.0) and `blue` (light to dark). A new scheme needs light and dark CSS values, an entry in `STEP_INK`, an `<option>` and a `colors_<name>` text.
 - `docs/dashboard.md`: user guide to the selectors, charts and table columns. Update it together with the dashboard.
 - `wtbr/__main__.py`: `python -m wtbr run|scan|rescan|names`.
-- `build_exe.py`: builds `dist/wtbr-<version>-windows-<arch>.zip` (PyInstaller, one folder, not signed) in a temporary folder, so local configs and databases cannot get into it. A new data folder in `wtbr/` needs an `--add-data` there. In the exe `config.ROOT` is the folder of `wtbr.exe`, not the project.
+- `build_exe.py`: builds `dist/wtbr-<version>-windows-<arch>.zip` (PyInstaller, one folder, not signed) in a temporary folder, so local configs and databases cannot get into it. The version comes from the latest `v*` git tag (`git describe`), there is no version number in the code and no version bump commits. A new data folder in `wtbr/` needs an `--add-data` there. In the exe `config.ROOT` is the folder of `wtbr.exe`, not the project.
 - `wtbr_exe.py`: entry point of the exe. After an error it waits for Enter if the console window belongs only to it (double click).
 
 ## Verified
