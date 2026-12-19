@@ -43,7 +43,7 @@ class ReplayTest(unittest.TestCase):
     def test_battle(self):
         b = self.read()
         self.assertLessEqual({
-            "file": "#2026.12.18 20.00.00.wrpl", "started_at": "2026-12-18 20:00:00", "level": "avg_greece",
+            "file": "#2026.12.18 20.00.00.wrpl", "started_at": "2026-12-18 19:50:00", "level": "avg_greece",
             "mission": "greece_Dom", "session_type": 0x20, "mode": "ground", "result": "win", "time_played": 600,
             "my_user_id": fake.ME, "country": "ussr", "my_br": 11.3, "battle_br": 12.0, "battle_min_br": 11.0,
             "delta_steps": 2, "delta": "+0.7", "players_count": 5, "players_above": 2, "players_top": 2,
@@ -75,10 +75,22 @@ class ReplayTest(unittest.TestCase):
         b = self.read(my_user_id="2003")
         self.assertEqual((b["my_user_id"], b["my_br"], b["country"]), ("2003", 11.0, "usa"))
 
-    def test_start_time_without_a_date_in_the_name(self):
+    def test_start_time(self):
+        start = 1_700_000_000
+        for name in ("#2026.12.18 20.00.00.wrpl", "renamed.wrpl"):
+            with self.subTest(name):
+                b = self.read(name=name, start=start)
+                self.assertEqual((b["start_time"], b["started_at"]), (start, replay.local_time(start)))
+
+    def test_start_time_missing_from_the_header(self):
+        # the name and mtime are the end of the battle, which took 600 s
+        for start in (0, 5, 2**32 - 1):
+            with self.subTest(start=start):
+                b = self.read(start=start)
+                self.assertEqual((b["start_time"], b["started_at"]), (None, "2026-12-18 19:50:00"))
         path = fake.write(self.dir, name="renamed.wrpl")
-        os.utime(path, (1_000_000_000,) * 2)
-        self.assertEqual(replay.read(path)["started_at"], replay.datetime.fromtimestamp(1_000_000_000).isoformat(sep=" "))
+        os.utime(path, (1_700_000_600,) * 2)
+        self.assertEqual(replay.read(path)["started_at"], replay.local_time(1_700_000_000))
 
     def test_battle_still_running(self):
         with self.assertRaises(replay.NotReady):
@@ -93,7 +105,7 @@ class ReplayTest(unittest.TestCase):
             f.write(b"not a replay" * 200)
         with self.assertRaises(replay.Unsupported):
             replay.read(path)
-        self.assertIsNone(replay.session_type(path))
+        self.assertIsNone(replay.header(path))
 
     def test_changed_format_is_an_error_not_unsupported(self):
         # Unsupported replays are skipped silently, but the dashboard has to report a format change
@@ -101,8 +113,9 @@ class ReplayTest(unittest.TestCase):
             self.read(block=b"\xff" * 100)
         self.assertNotIsInstance(cm.exception, (replay.Unsupported, replay.NotReady))
 
-    def test_session_type(self):
-        self.assertEqual(replay.session_type(fake.write(self.dir, session_type=7)), 7)
+    def test_header(self):
+        self.assertEqual(replay.header(fake.write(self.dir, session_type=7, start=1_700_000_000)), (7, 1_700_000_000))
+        self.assertEqual(replay.header(fake.write(self.dir)), (0x20, None))
 
 
 @unittest.skipUnless(os.environ.get("WTBR_TEST_REPLAYS"), "WTBR_TEST_REPLAYS is not set to a folder with real replays")
@@ -120,4 +133,5 @@ class RealReplaysTest(unittest.TestCase):
                 read += 1
                 self.assertIn(b["delta_steps"], range(4))
                 self.assertLessEqual(b["battle_br"] - b["battle_min_br"], 1.01)
+                self.assertIsNotNone(b["start_time"])
         self.assertGreater(read, 0)

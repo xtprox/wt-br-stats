@@ -69,12 +69,15 @@ class Scanner:
                     log.exception("failed to read %s", e.name)
                     self.db.mark_file(e.name, st.st_size, st.st_mtime, "error", repr(ex))
                     continue
-                self.db.save_battle(b)
+                old_name = self.db.save_battle(b)
                 self.db.mark_file(e.name, st.st_size, st.st_mtime, "ok")
+                if old_name:
+                    log.info("%s: the same battle as %s, not counted again", e.name, old_name)
+                    continue
                 added += 1
                 log.info("%s: %s %s, my BR %.1f, battle BR %.1f (%s)", e.name, b["country"], b["mode"],
                          b["my_br"], b["battle_br"], b["delta"])
-            self._fill_session_types(entries)
+            self._fill_headers(entries)
             # only files that still exist: nothing can be done about the deleted ones
             errors = self.db.error_files()
             self.db.set_meta("error_files", str(sum(e.name in errors for e in entries)))
@@ -107,18 +110,21 @@ class Scanner:
         except (OSError, sqlite3.Error) as ex:          # the next scan tries again
             log.error("database backup to %s failed: %s", self.backup_dir, ex)
 
-    def _fill_session_types(self, entries):
-        """Battles saved before the session type was stored: take it from the replays that still exist."""
-        missing = self.db.files_without_session_type()
+    def _fill_headers(self, entries):
+        """Battles saved before the session type and start time were stored: take them from the replays that still exist."""
+        missing = self.db.files_without_header()
         for e in entries:
             if e.name in missing:
                 try:
-                    value = replay.session_type(e.path)
+                    head = replay.header(e.path)
                 except OSError as ex:                   # locked or gone for now, the next scan tries again
                     log.warning("cannot open %s: %s", e.name, ex)
                     continue
-                if value is not None:
-                    self.db.set_session_type(e.name, value)
+                if head is not None:
+                    session_type, start = head
+                    old_name = self.db.set_header(e.name, session_type, start, replay.local_time(start) if start else None)
+                    if old_name:
+                        log.info("%s: the same battle as %s, counted once now", e.name, old_name)
 
     def run_forever(self):
         while True:

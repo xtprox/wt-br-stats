@@ -2,13 +2,14 @@
 import os
 import re
 import struct
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from . import blk
 
 MAGIC = 0x1000ACE5
 REZ_OFFSET_POS = 0x2AC          # u32: offset of the results BLK, 0 while the battle is running
 SESSION_TYPE_POS = 0x2D8       # u32: 0x20 = random battle
+START_TIME_POS = 0x38C         # u32: unix time of the battle start
 GROUND_TYPES = {"tank", "light_tank", "medium_tank", "heavy_tank", "tank_destroyer", "SPAA", "spaa"}
 NAVAL_HINTS = ("boat", "ship", "destroyer", "cruiser", "frigate", "battleship", "submarine")
 STEP_LABELS = {0: "0.0", 1: "+0.3", 2: "+0.7", 3: "+1.0"}
@@ -31,11 +32,22 @@ def _cstr(d, off, size):
     return d[off:off + size].split(b"\0")[0].decode("utf-8", "replace")
 
 
-def _started_at(path):
+def local_time(unix_time):
+    return datetime.fromtimestamp(unix_time).isoformat(sep=" ", timespec="seconds")
+
+
+def _start_time(d, path):
+    """Unix time of the battle start from the header; None if the value makes no sense."""
+    t = struct.unpack_from("<I", d, START_TIME_POS)[0]
+    # 1_300_000_000 is 2011, before the game; a day is left for a wrong clock
+    return t if 1_300_000_000 < t < os.path.getmtime(path) + 86400 else None
+
+
+def _estimated_start(path, time_played):
+    """For a header without the start time. The game names and writes a replay when the battle is over."""
     m = FILENAME_TIME.search(os.path.basename(path))
-    if m:
-        return datetime(*map(int, m.groups())).isoformat(sep=" ")
-    return datetime.fromtimestamp(os.path.getmtime(path)).isoformat(sep=" ", timespec="seconds")
+    end = datetime(*map(int, m.groups())) if m else datetime.fromtimestamp(os.path.getmtime(path))
+    return (end - timedelta(seconds=time_played)).isoformat(sep=" ", timespec="seconds")
 
 
 def _crafts(info):
@@ -57,13 +69,13 @@ def _mode(units, level, mission):
     return "air" if level.startswith("air_") or "_BfD" in mission else "ground"
 
 
-def session_type(path):
-    """Only the session type, without reading the whole replay; None if this is not a replay."""
+def header(path):
+    """Session type and start time, without reading the whole replay; None if this is not a replay."""
     with open(path, "rb") as f:
-        d = f.read(SESSION_TYPE_POS + 4)
-    if len(d) < SESSION_TYPE_POS + 4 or struct.unpack_from("<I", d, 0)[0] != MAGIC:
+        d = f.read(START_TIME_POS + 4)
+    if len(d) < START_TIME_POS + 4 or struct.unpack_from("<I", d, 0)[0] != MAGIC:
         return None
-    return struct.unpack_from("<I", d, SESSION_TYPE_POS)[0]
+    return struct.unpack_from("<I", d, SESSION_TYPE_POS)[0], _start_time(d, path)
 
 
 def read(path, my_user_id=None):
@@ -113,15 +125,18 @@ def read(path, my_user_id=None):
     min_rank = min(p["rank"] for p in players)
     steps = max_rank - me["rank"]
     status = res.get("status")
+    time_played = round(float(res.get("timePlayed", 0) or 0))
+    start_time = _start_time(d, path)
     return {
         "file": os.path.basename(path),
-        "started_at": _started_at(path),
+        "start_time": start_time,
+        "started_at": local_time(start_time) if start_time else _estimated_start(path, time_played),
         "level": level,
         "mission": mission,
         "session_type": struct.unpack_from("<I", d, SESSION_TYPE_POS)[0],
         "mode": _mode(me["units"], level, mission),
         "result": {"success": "win", "fail": "loss"}.get(status, "unknown"),
-        "time_played": round(float(res.get("timePlayed", 0) or 0)),
+        "time_played": time_played,
         "my_user_id": me_id,
         "country": me["country"],
         "my_rank": me["rank"],
