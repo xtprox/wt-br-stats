@@ -113,7 +113,7 @@ With few battles the shares jump a lot, so look at the number of battles before 
 
 ### Players by BR
 
-Shows how many players had each setup BR, in all battles that match the filters. Both teams are counted, including you. The colored bar is your BR. Hovering also shows the average number of players per battle.
+Shows how many players had each setup BR, in all battles that match the filters. Both teams are counted, including you. Your BR is green and the others are red, or light and dark blue with the blue colors. Hovering also shows the average number of players per battle.
 
 This tells a real downtier from a battle of equals. With a difference of `0.0` you are top BR either way, but the other players can be anywhere from your BR to 1.0 below it.
 

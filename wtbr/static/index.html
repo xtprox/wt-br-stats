@@ -404,6 +404,7 @@ const brSteps = (br, mine) => Math.round((br - mine) * 3);   // BRs are rounded,
 const stepLabel = i => (i > 0 ? "+" : i < 0 ? "-" : "") + (Math.abs(i) / 3).toFixed(1);
 const brList = b => Object.entries(b.player_brs).sort(([x], [y]) => y - x);
 
+// two colors of the selected scheme: the first for your BR, the last for all the others
 function drawPlayers(bs) {
   const el = $("#players"), sameBr = bs.every(b => b.my_br === bs[0].my_br), by = {};
   $("#players-note").textContent = bs.length ? tr(sameBr ? "players_note" : "players_note_diff") : "";
@@ -423,7 +424,7 @@ function drawPlayers(bs) {
     s += `<g class="hitgroup" data-tip="${esc(html)}"><rect class="hit" y="${y}" width="100%" height="${H}"/>
       <text class="${mine ? "val" : ""}" x="0" y="${mid}" style="font-size:12px">${label}</text>
       <rect x="${left}" y="${y + 6}" height="${H - 12}" rx="3" fill="var(--grid)" style="${width(1)}"/>
-      <rect class="mark" x="${left}" y="${y + 6}" height="${H - 12}" rx="3" fill="${mine ? "var(--accent)" : "var(--text-secondary)"}" style="${width(n / total)}"/>
+      <rect class="mark" x="${left}" y="${y + 6}" height="${H - 12}" rx="3" fill="${mine ? "var(--s0)" : "var(--s3)"}" style="${width(n / total)}"/>
       <text class="val" x="100%" dx="-58" y="${mid}" text-anchor="end">${n}</text>
       <text x="100%" y="${mid}" text-anchor="end" style="font-size:12px">${share}</text></g>`;
   });
