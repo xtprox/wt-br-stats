@@ -4,9 +4,11 @@ import io
 import logging
 import os
 import re
+import sys
 from pathlib import Path
 from unittest import mock
 
+import wtbr_exe
 from wtbr import __main__ as app, config, i18n
 
 from . import fake_replay as fake
@@ -33,6 +35,29 @@ class ConfigTest(DbTestCase):
 
     def test_copies_go_next_to_the_database(self):
         self.assertEqual(self.load("db_path = '%s'" % self.path).backup_dir, self.dir)
+
+    def test_exe_keeps_its_files_next_to_itself(self):
+        with mock.patch.object(sys, "frozen", True, create=True), \
+                mock.patch.object(sys, "executable", os.path.join(self.dir, "wtbr.exe")):
+            self.assertEqual(config._root(), Path(self.dir).resolve())
+
+
+class ExeTest(DbTestCase):
+    def run_exe(self, own_console, **main):
+        with mock.patch.object(wtbr_exe, "main", **main), mock.patch("builtins.input") as wait, \
+                mock.patch.object(wtbr_exe, "own_console", return_value=own_console), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            return wtbr_exe.run(), wait.called, err.getvalue()
+
+    def test_window_stays_open_after_an_error(self):
+        self.assertEqual(self.run_exe(True, return_value=1), (1, True, ""))
+        code, waited, err = self.run_exe(True, side_effect=ValueError("bad config"))
+        self.assertEqual((code, waited), (1, True))
+        self.assertIn("bad config", err)
+
+    def test_no_waiting_in_a_terminal_or_without_an_error(self):
+        self.assertEqual(self.run_exe(False, return_value=1), (1, False, ""))
+        self.assertEqual(self.run_exe(True, return_value=None), (None, False, ""))
 
 
 class CommandTest(DbTestCase):

@@ -1,10 +1,19 @@
 """Configuration: config.toml next to the project, with sensible defaults."""
 import os
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+
+def _root():
+    """The folder for config.toml, the database and the log: the project, or the folder of wtbr.exe."""
+    if getattr(sys, "frozen", False):       # set by PyInstaller, see build_exe.py
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent
+
+
+ROOT = _root()
 
 
 def _default_replays_dir():
