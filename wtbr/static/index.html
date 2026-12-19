@@ -16,7 +16,7 @@ applyTheme();
 </script>
 <style>
 :root {
-  color-scheme: light;
+  color-scheme: light; --page-width: 1400px;
   --surface-0: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0;
   --text-primary: #191919; --text-secondary: #666666; --grid: #ececec;
   --s0: #84b9f3; --s1: #338ced; --s2: #1b64be; --s3: #0e3d7e;
@@ -35,15 +35,16 @@ applyTheme();
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--surface-0); color: var(--text-primary);
   font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-header { padding: 20px 28px 8px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+header { padding: 20px 28px 8px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; max-width: var(--page-width); }
+.prefs { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 h1 { font-size: 20px; margin: 0; font-weight: 650; }
 h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
 .muted { color: var(--text-secondary); }
-main { padding: 8px 28px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 1400px; }
+main { padding: 8px 28px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: var(--page-width); }
 main > *, .row2 > * { min-width: 0; }
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
-.filters label { display: grid; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.filters label { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; gap: 4px; font-size: 12px; color: var(--text-secondary); }
 select, input, button { font: inherit; color: var(--text-primary); background: var(--surface-1);
   border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
 button { cursor: pointer; }
@@ -92,15 +93,17 @@ td.wrap { white-space: normal; min-width: 220px; }
   <span id="conn" role="status" hidden></span>
   <span class="muted" id="status"></span>
   <button id="scan" data-i18n="scan_now"></button>
-  <label class="muted"><span data-i18n="language"></span>
-    <select id="lang"></select>
-  </label>
-  <label class="muted"><span data-i18n="theme"></span>
-    <select id="theme"><option value="system" data-i18n="theme_system"></option><option value="light" data-i18n="theme_light"></option><option value="dark" data-i18n="theme_dark"></option></select>
-  </label>
-  <label class="muted"><span data-i18n="colors"></span>
-    <select id="colors"><option value="burn" data-i18n="colors_burn"></option><option value="blue" data-i18n="colors_blue"></option></select>
-  </label>
+  <div class="prefs">
+    <label class="muted"><span data-i18n="language"></span>
+      <select id="lang"></select>
+    </label>
+    <label class="muted"><span data-i18n="theme"></span>
+      <select id="theme"><option value="system" data-i18n="theme_system"></option><option value="light" data-i18n="theme_light"></option><option value="dark" data-i18n="theme_dark"></option></select>
+    </label>
+    <label class="muted"><span data-i18n="colors"></span>
+      <select id="colors"><option value="burn" data-i18n="colors_burn"></option><option value="blue" data-i18n="colors_blue"></option></select>
+    </label>
+  </div>
 </header>
 <main>
   <section class="card" id="problem" role="status" hidden></section>
