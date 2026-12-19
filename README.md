@@ -145,3 +145,9 @@ wtbr/
   static/index.html  dashboard (no external libraries)
 tests/          automated tests, fake_replay.py makes the replays for them
 ```
+
+## License and disclaimer
+
+The code is under the [MIT license](LICENSE). The license covers this code only, not game files or the vehicle names downloaded from the datamine.
+
+This project is not affiliated with or endorsed by Gaijin Entertainment. War Thunder's [terms](https://legal.gaijin.net/termsofservice) do not expressly allow reading replay files with third-party tools, and some clauses (reverse engineering, data mining) can be read as forbidding it. You use the app at your own risk.
