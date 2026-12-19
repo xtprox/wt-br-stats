@@ -36,6 +36,7 @@ There are no negative values: your own setup is part of the battle, so the battl
 
 | Element | What it does |
 |---|---|
+| version | version of the app, next to the title. `v0.1.1` is a release, `v0.1.1-3-g0fad7f0` is 3 commits after it, `-dirty` means changed files, `dev` means the version is unknown (no git or tags). After an update restart the app and reload the page to see the new one |
 | connected / no connection | whether the app behind the page responds, checked every 5 seconds. With `no connection` the page shows the last loaded data. Start the app again with `run.bat` and the page reconnects by itself |
 | Last file | the last replay file processed |
 | checked | when the replays folder was last checked |

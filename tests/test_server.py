@@ -17,7 +17,7 @@ class ServerTest(DbTestCase):
         replays = os.path.join(self.dir, "replays")
         os.mkdir(replays)
         fake.write(replays)
-        self.httpd = server.create(self.db, Scanner(self.db, replays), "127.0.0.1", 0)
+        self.httpd = server.create(self.db, Scanner(self.db, replays), "127.0.0.1", 0, version="1.2.3")
         self.port = self.httpd.server_address[1]
         thread = threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.02})
         thread.start()
@@ -48,6 +48,7 @@ class ServerTest(DbTestCase):
                 self.assertEqual(code, 200)
                 self.assertNotIn("/*LOCALE*/null", page)
                 self.assertIn('"lang": "%s"' % lang, page)
+                self.assertIn('"version": "1.2.3"', page)
 
     def test_locales(self):
         self.assertEqual(self.request("GET", "/api/locales/uk")[1]["lang"], "uk")

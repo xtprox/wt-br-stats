@@ -8,7 +8,7 @@ import sys
 import threading
 from pathlib import Path
 
-from . import config, db as dbmod, scanner as scanmod, server, unitnames
+from . import config, db as dbmod, scanner as scanmod, server, unitnames, version
 
 
 class LogFile(logging.handlers.RotatingFileHandler):
@@ -65,13 +65,15 @@ def main(argv=None):
         sc.update_names()
         return
 
+    app_version = version.current()
     try:
-        httpd = server.create(db, sc, cfg.host, cfg.port, cfg.language)
+        httpd = server.create(db, sc, cfg.host, cfg.port, cfg.language, app_version)
     except OSError as e:
         logging.error("cannot open %s:%d, is another copy of the app already running? Stop it first. (%s)",
                       cfg.host, cfg.port, e)
         return 1
 
+    logging.info("version: %s", app_version)
     logging.info("replays: %s, every %ds, db: %s", cfg.replays_dir, cfg.scan_interval_sec, cfg.db_path)
     threading.Thread(target=sc.run_forever, daemon=True, name="scanner").start()
     try:

@@ -88,6 +88,7 @@ td.wrap { white-space: normal; min-width: 220px; }
 <body>
 <header>
   <h1 data-i18n="title"></h1>
+  <span class="muted" id="version"></span>
   <span id="conn" role="status" hidden></span>
   <span class="muted" id="status"></span>
   <button id="scan" data-i18n="scan_now"></button>
@@ -182,6 +183,7 @@ function applyLocale({lang, strings}) {
   document.querySelectorAll("[data-i18n-label]").forEach(el => el.setAttribute("aria-label", tr(el.dataset.i18nLabel)));
 }
 applyLocale(LOCALE);
+document.querySelector("#version").textContent = LOCALE.version.replace(/^(?=\d)/, "v");   // "v0.1.1", but "dev"
 // each language is listed under its own name, so it can be found whatever the current language is
 function languageName(code) {
   const name = new Intl.DisplayNames([code], {type: "language"}).of(code);

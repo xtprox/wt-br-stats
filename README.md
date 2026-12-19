@@ -153,7 +153,7 @@ The tests use made-up replays and temporary folders, and need no network access.
 
 ## Releases
 
-The version is not stored in the code, the build takes it from git tags such as `v0.1.1`. To make a release, tag an up-to-date `main`, push the tag and build:
+The version is not stored in the code, the app and the build take it from git tags such as `v0.1.1`. It is shown on the dashboard next to the title. To make a release, tag an up-to-date `main`, push the tag and build:
 
 ```bat
 git tag v0.1.1
@@ -176,6 +176,7 @@ wtbr/
   server.py     HTTP server: / and /api/data, /api/status, /api/locales/<code>, /api/scan, /api/setups/<key>
   unitnames.py  vehicle names from the datamine
   i18n.py       dashboard translation loading
+  version.py    version of the app from git tags
   locales/      dashboard translations, en.json is the default and the example
   static/index.html  dashboard (no external libraries)
 wtbr_exe.py     entry point of wtbr.exe
