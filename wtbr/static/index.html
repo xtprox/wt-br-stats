@@ -279,6 +279,13 @@ function bindTips(root) {
 function counts(bs) { const c = [0,0,0,0]; bs.forEach(b => c[stepIndex(b)]++); return c; }
 function swatch(i) { return `<i class="sw" style="background:${COLORS()[i]}"></i>`; }
 
+function distTip(bs, i, v) {
+  const html = `${swatch(i)}<b>${esc(STEP_TEXT[i])}</b><br>${t("battles_count", {n: v})} · ${pct(v, bs.length)}`;
+  if (!v) return html;
+  const top = bs.filter(b => stepIndex(b) === i).reduce((a, b) => a + b.players_top, 0) / v;
+  return `${html}<br>${t("dist_players_top", {avg: top.toFixed(1)})}`;
+}
+
 function drawDist(bs) {
   const el = $("#dist"), c = counts(bs), n = bs.length, col = COLORS();
   if (!n) { el.innerHTML = '<div class="empty">' + t("no_battles") + '</div>'; return; }
@@ -294,7 +301,7 @@ function drawDist(bs) {
     c.forEach((v, i) => {
       const x = pl + slot * i + (slot - bw) / 2, h = ih * v / nice, y = pt + ih - h, r = Math.min(4, h / 2);
       const path = h > 0 ? `M${x},${pt + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${pt + ih} Z` : "";
-      const html = `${swatch(i)}<b>${esc(STEP_TEXT[i])}</b><br>${t("battles_count", {n: v})} · ${pct(v, n)}`;
+      const html = distTip(bs, i, v);
       s += `<g class="hitgroup" data-tip="${esc(html)}"><rect class="hit" x="${pl + slot * i}" y="${pt}" width="${slot}" height="${ih}"/>`;
       if (path) s += `<path class="mark" d="${path}" fill="${col[i]}"/>`;
       s += `<text class="val" x="${x + bw / 2}" y="${y - 6}" text-anchor="middle">${v} · ${pct(v, n)}</text></g>`;
@@ -309,7 +316,7 @@ function drawDist(bs) {
       if (!v) return;
       const da = v / n * Math.PI * 2, a2 = a + da, big = da > Math.PI ? 1 : 0;
       const p = (rr, ang) => `${cx + rr * Math.cos(ang)},${cy + rr * Math.sin(ang)}`;
-      const html = `${swatch(i)}<b>${esc(STEP_TEXT[i])}</b><br>${t("battles_count", {n: v})} · ${pct(v, n)}`;
+      const html = distTip(bs, i, v);
       const d = v === n
         ? `M${cx - R},${cy} a${R},${R} 0 1,0 ${2 * R},0 a${R},${R} 0 1,0 ${-2 * R},0 M${cx - r0},${cy} a${r0},${r0} 0 1,1 ${2 * r0},0 a${r0},${r0} 0 1,1 ${-2 * r0},0`
         : `M${p(R, a)} A${R},${R} 0 ${big},1 ${p(R, a2)} L${p(r0, a2)} A${r0},${r0} 0 ${big},0 ${p(r0, a)} Z`;
@@ -445,7 +452,7 @@ function drawBattles(bs) {
   $("#export").disabled = !bs.length;
   const cols = [["started_at", "battles_date"], ["level", "battles_map"], ["mode", "battles_mode"], ["setup_key", "battles_setup"],
     ["my_br", "battles_my_br", 1], ["battle_br", "battles_battle_br", 1], ["delta_steps", "battles_difference", 1],
-    ["players_above", "battles_players_above", 1], ["result", "battles_result"], ["my_kills", "battles_kills", 1], ["my_deaths", "battles_deaths", 1]];
+    ["players_above", "battles_players_above", 1], ["players_top", "battles_players_top", 1], ["result", "battles_result"], ["my_kills", "battles_kills", 1], ["my_deaths", "battles_deaths", 1]];
   const rows = sortedBattles(bs);
   let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th data-k="${k}" class="${num ? "num" : ""}">${t(title)}${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(b => {
@@ -454,7 +461,7 @@ function drawBattles(bs) {
       <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td>${esc(setupLabel(sk[b.setup_key]))}</td>
       <td class="num">${b.my_br.toFixed(1)}</td><td class="num">${b.battle_min_br.toFixed(1)}-${b.battle_br.toFixed(1)}</td>
       <td class="num"><span class="pill" style="background:${col[i]};color:${STEP_INK[scheme][i]}">${b.delta}</span></td>
-      <td class="num">${b.players_above} / ${b.players_count}</td>
+      <td class="num">${b.players_above} / ${b.players_count}</td><td class="num">${b.players_top} / ${b.players_count}</td>
       <td class="${b.result}">${esc(trOr("result_" + b.result, b.result))}</td><td class="num">${b.my_kills}</td><td class="num">${b.my_deaths}</td></tr>`;
   });
   $("#battles").innerHTML = h + "</tbody>";

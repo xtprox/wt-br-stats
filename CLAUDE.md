@@ -76,8 +76,9 @@ All 101 were random battles (`0x20`). Other session types, arcade BR and naval b
 - ~~Refresh vehicle names automatically, for example when an unknown vehicle appears.~~ Done.
 - ~~Recognize renamed replays.~~ Done, by the start time from the header.
 - ~~Log rotation and a database backup (battles cannot be rebuilt once their replays are gone).~~ Done.
-- Separately count how many players had the top BR (`players_top` is already stored), to tell a "light" uptier from a "heavy" one.
+- ~~Separately count how many players had the top BR, to tell a "light" uptier from a "heavy" one.~~ Done: shown as a number (battles table, distribution tooltip), without a light/heavy threshold, the real counts have no clear gap.
 - ~~Statistics by map and by enemy nation.~~ Done.
 - ~~Filter by result, CSV export.~~ Done: the export is made in the browser from the filtered battles (`CSV_COLUMNS` in `index.html`).
 - ~~Autostart via Windows Task Scheduler.~~ Done: the setup with `run.bat` is described in `README.md`.
+- Show the app version on the dashboard. From source it comes from `git describe`, as in `build_exe.py`; the exe has no git, so the build has to put the version into a file inside the package (`--add-data`). Without both show `dev`.
 - The game keeps only the last ~100 replays, so the app has to run regularly, otherwise old battles disappear before they are processed.
