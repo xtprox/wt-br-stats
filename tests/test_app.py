@@ -36,6 +36,18 @@ class ConfigTest(DbTestCase):
     def test_copies_go_next_to_the_database(self):
         self.assertEqual(self.load("db_path = '%s'" % self.path).backup_dir, self.dir)
 
+    def test_windows_path_in_double_quotes(self):
+        for text in (r'db_path = "C:\Users\me\wtbr.sqlite"', r'db_path = "D:\temp\wtbr.sqlite"'):
+            with self.subTest(text), self.assertRaisesRegex(config.ConfigError, "single quotes"):
+                self.load(text)
+        self.assertEqual(self.load(r"db_path = 'D:\temp\wtbr.sqlite'").db_path, r"D:\temp\wtbr.sqlite")
+
+    def test_example_has_the_defaults_and_paths_in_single_quotes(self):
+        example = config.ROOT / "config.example.toml"
+        self.assertEqual(config.load(example), config.load(os.path.join(self.dir, "missing.toml")))
+        for key in ("replays_dir", "db_path", "log_file", "backup_dir"):
+            self.assertRegex(example.read_text(encoding="utf-8"), r"(?m)^(# )?%s = '" % key)
+
     def test_exe_keeps_its_files_next_to_itself(self):
         with mock.patch.object(sys, "frozen", True, create=True), \
                 mock.patch.object(sys, "executable", os.path.join(self.dir, "wtbr.exe")):
@@ -82,6 +94,13 @@ class CommandTest(DbTestCase):
         self.sql("UPDATE files SET status = 'error'")
         self.assertEqual(self.run_app("scan"), (None, "new battles: 0"))
         self.assertEqual(self.run_app("rescan"), (None, "new battles: 1"))
+
+    def test_unusable_config(self):
+        path = Path(self.dir, "bad.toml")
+        path.write_text(r'db_path = "C:\Users\me\wtbr.sqlite"')
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(app.main(["scan", "--config", str(path)]), 1)
+        self.assertIn("single quotes", err.getvalue())
 
     def test_unusable_database(self):
         Path(self.path).write_text("this is not a database" * 100)

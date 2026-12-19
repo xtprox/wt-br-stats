@@ -14,6 +14,11 @@ def _root():
 
 
 ROOT = _root()
+PATH_HINT = r"Windows paths need single quotes, for example: db_path = 'D:\Games\wtbr.sqlite'"
+
+
+class ConfigError(ValueError):
+    """config.toml cannot be used; the message is meant for the user."""
 
 
 def _default_replays_dir():
@@ -43,10 +48,17 @@ def load(path=None):
     cfg = Config(replays_dir=_default_replays_dir())
     if path.exists():
         with open(path, "rb") as f:
-            data = tomllib.load(f)
+            try:
+                data = tomllib.load(f)
+            except ValueError as e:     # broken TOML or not UTF-8
+                raise ConfigError("%s: %s\n%s" % (path, e, PATH_HINT)) from e
         for k, v in data.items():
             if hasattr(cfg, k):
                 setattr(cfg, k, type(getattr(cfg, k))(v))
+    for attr in ("replays_dir", "db_path", "log_file", "backup_dir"):
+        # "D:\temp" in double quotes is valid TOML, but \t in it is a tab
+        if any(ord(c) < 32 for c in getattr(cfg, attr)):
+            raise ConfigError("%s: %s is not a valid path: %r\n%s" % (path, attr, getattr(cfg, attr), PATH_HINT))
     for attr in ("db_path", "log_file"):
         p = Path(os.path.expandvars(getattr(cfg, attr)))
         setattr(cfg, attr, str(p if p.is_absolute() else ROOT / p))

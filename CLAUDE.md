@@ -41,7 +41,7 @@ Main metric: how much higher the maximum battle BR (the highest setup BR among a
 - The mode is determined by the vehicle types in the user's setup: has `tank`/`SPAA`/... → ground, aircraft only → air.
 
 ## Code structure
-- `wtbr/config.py`: `load(path)` returns `Config`, the defaults overridden by `config.toml`. Unknown keys are silently ignored.
+- `wtbr/config.py`: `load(path)` returns `Config`, the defaults overridden by `config.toml`. Unknown keys are silently ignored. A broken file or a path with control characters (a Windows path in double quotes) raises `ConfigError`, shown without a traceback.
 - `wtbr/unitnames.py`: downloads vehicle names. An unknown `names_language` falls back to English.
 - `wtbr/blk.py`: FAT BLK parser (`parse`, `to_dict`).
 - `wtbr/replay.py`: `read(path, my_user_id)` returns a battle dictionary or raises `NotReady`/`Unsupported`. A results block that cannot be parsed raises any other exception, so the file becomes `error`, not `skipped`.
