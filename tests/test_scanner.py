@@ -11,7 +11,7 @@ from .test_db import DbTestCase
 BROKEN = b"\xff" * 100
 
 
-class ScannerTest(DbTestCase):
+class ReplaysTestCase(DbTestCase):
     def setUp(self):
         super().setUp()
         self.replays = os.path.join(self.dir, "replays")
@@ -26,6 +26,8 @@ class ScannerTest(DbTestCase):
         state = self.db.file_state(name)
         return state and state["status"]
 
+
+class ScannerTest(ReplaysTestCase):
     def test_new_battles_are_read_once(self):
         self.write("a.wrpl")
         self.write("B.WRPL")
@@ -109,3 +111,53 @@ class ScannerTest(DbTestCase):
     def test_failed_backup_does_not_stop_the_scan(self):
         self.write()
         self.assertEqual(Scanner(self.db, self.replays, backup_dir=self.path, backup_keep=1).scan_once(), 1)
+
+
+class NamesTest(ReplaysTestCase):
+    def setUp(self):
+        super().setUp()
+        self.scanner = Scanner(self.db, self.replays, names_language="english")
+        self.now = 1_800_000_000
+        self.names = {"other": "Other"}
+
+    def downloads(self, hours=0, error=None):
+        """Number of downloads made after the next scan, so many hours later."""
+        self.now += hours * 3600
+        with mock.patch("wtbr.unitnames.fetch", return_value=self.names, side_effect=error) as fetch, \
+                mock.patch("time.time", return_value=self.now):
+            self.scanner.update_names()
+        return fetch.call_count
+
+    def test_downloads_only_for_an_unnamed_vehicle(self):
+        self.assertEqual(self.downloads(), 0)               # no battles yet
+        self.write()
+        self.scanner.scan_once()
+        self.names = {"tank_a": "Tank A"}
+        version = self.db.version()
+        self.assertEqual(self.downloads(), 1)
+        self.assertNotEqual(self.db.version(), version)     # an open dashboard reloads
+        self.assertEqual(self.db.unit_names(), self.names)
+        self.assertEqual(self.downloads(hours=100), 0)
+
+    def test_vehicle_missing_from_the_datamine_is_tried_once_a_day(self):
+        self.write()
+        self.scanner.scan_once()
+        self.assertEqual([self.downloads(h) for h in (0, 1, 22, 2, 1)], [1, 0, 0, 1, 0])
+        self.scanner = Scanner(self.db, self.replays, names_language="english")
+        self.assertEqual(self.downloads(), 0)               # a restart does not download again
+
+    def test_failed_download_is_tried_again_in_an_hour(self):
+        self.write()
+        self.scanner.scan_once()
+        self.assertEqual(self.downloads(error=OSError("offline")), 1)
+        self.assertEqual(self.downloads(hours=0.5), 0)
+        self.names = {}                                     # the file format has changed
+        self.assertEqual(self.downloads(hours=1), 1)
+        self.names = {"tank_a": "Tank A"}
+        self.assertEqual(self.downloads(hours=1), 1)
+
+    def test_off_by_default(self):
+        self.write()
+        self.scanner = Scanner(self.db, self.replays)
+        self.scanner.scan_once()
+        self.assertEqual(self.downloads(), 0)

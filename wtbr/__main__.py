@@ -55,15 +55,14 @@ def main(argv=None):
         logging.error("cannot open or upgrade the database %s: %s", cfg.db_path, e)
         return 1
     sc = scanmod.Scanner(db, cfg.replays_dir, cfg.my_user_id or None, cfg.scan_interval_sec,
-                         cfg.backup_dir, cfg.backup_keep)
+                         cfg.backup_dir, cfg.backup_keep, cfg.names_language)
 
     if args.command == "names":
         unitnames.refresh(db, cfg.names_language)
         return
     if args.command in ("scan", "rescan"):
-        if not db.unit_names():
-            unitnames.refresh(db, cfg.names_language)
         print("new battles:", sc.scan_once(retry_failed=args.command == "rescan"))
+        sc.update_names()
         return
 
     try:
@@ -74,8 +73,6 @@ def main(argv=None):
         return 1
 
     logging.info("replays: %s, every %ds, db: %s", cfg.replays_dir, cfg.scan_interval_sec, cfg.db_path)
-    if not db.unit_names():
-        threading.Thread(target=unitnames.refresh, args=(db, cfg.names_language), daemon=True).start()
     threading.Thread(target=sc.run_forever, daemon=True, name="scanner").start()
     try:
         server.serve(httpd)

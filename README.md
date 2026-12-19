@@ -74,7 +74,7 @@ Other commands:
 
 Options for every `python -m wtbr` command: `--config <path>` uses another config file, `-v` writes a more detailed log.
 
-Vehicle names are downloaded automatically only once, while the database has none. Run `python -m wtbr names` after changing `names_language`, or when new vehicles show internal identifiers after a game update, then reload the dashboard.
+Vehicle names are downloaded automatically when one of your setups has a vehicle without a name: at the first start and when you play a new vehicle after a game update. The public datamine may get new vehicles later than the game, so until then the download (about 6 MB) is repeated once a day. Run `python -m wtbr names` after changing `names_language`, then reload the dashboard.
 
 The game keeps only the last ~100 replays and deletes older ones, but battles stay in the database forever.
 
@@ -172,6 +172,10 @@ build.bat       runs build_exe.py and keeps the window open
 requirements.txt  needed only by build_exe.py, not by the app
 tests/          automated tests, fake_replay.py makes the replays for them
 ```
+
+## Credits
+
+Vehicle names come from [War-Thunder-Datamine](https://github.com/gszabi99/War-Thunder-Datamine) by [gszabi99](https://github.com/gszabi99), a frequently updated dump of the game files. Thank you for keeping it up to date!
 
 ## License and disclaimer
 

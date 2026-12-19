@@ -259,6 +259,11 @@ class Database:
         with self.connect() as c:
             return {r["unit"]: r["name"] for r in c.execute("SELECT unit, name FROM unit_names")}
 
+    def unnamed_units(self):
+        """Vehicles of the user's setups that have no name yet."""
+        names = self.unit_names()
+        return {u["unit"] for s in self.setups() for u in s["units"]} - names.keys()
+
     def save_unit_names(self, mapping):
         with self._lock, self.connect() as c:
             c.executemany("INSERT INTO unit_names(unit, name) VALUES (?, ?) "

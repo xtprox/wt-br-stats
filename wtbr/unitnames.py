@@ -2,6 +2,7 @@
 import csv
 import io
 import logging
+import time
 import urllib.request
 
 URL = "https://raw.githubusercontent.com/gszabi99/War-Thunder-Datamine/master/lang.vromfs.bin_u/lang/units.csv"
@@ -27,11 +28,16 @@ def fetch(language="english", timeout=60):
 
 
 def refresh(db, language="english"):
+    """Download and save the names; returns how many, 0 = failed."""
     try:
         names = fetch(language)
     except Exception as e:  # network is optional
         log.warning("could not download vehicle names: %s", e)
         return 0
+    if not names:
+        log.warning("the downloaded file has no vehicle names, its format may have changed")
+        return 0
     db.save_unit_names(names)
+    db.set_meta("names_updated", str(int(time.time())))
     log.info("loaded %d vehicle names", len(names))
     return len(names)
