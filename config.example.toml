@@ -1,4 +1,5 @@
 # Copy to config.toml and adjust. Every key is optional.
+# Keep paths in single quotes, as in 'D:\Games\wtbr.sqlite': in double quotes a backslash has a special meaning.
 
 # Folder with War Thunder client replays (enable "Autosave replays" in the game).
 # Default: %LOCALAPPDATA%\WarThunder\Replays
@@ -11,13 +12,13 @@ scan_interval_sec = 150
 host = "127.0.0.1"
 port = 8787
 
-# SQLite database and log, relative to the project folder.
-db_path = "wtbr.sqlite"
-log_file = "wtbr.log"
+# SQLite database and log, relative to the project folder (for wtbr.exe, its own folder). A full path also works.
+db_path = 'wtbr.sqlite'
+log_file = 'wtbr.log'
 
 # Daily database copies: where to keep them (empty = next to the database) and how many (0 = none).
 # Another disk or a cloud folder also protects from a disk failure.
-backup_dir = ""
+backup_dir = ''
 backup_keep = 7
 
 # Your account ID. Empty = the author of each replay (that is you for your own replays).

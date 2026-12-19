@@ -38,7 +38,11 @@ def main(argv=None):
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
 
-    cfg = config.load(args.config)
+    try:
+        cfg = config.load(args.config)
+    except config.ConfigError as e:     # the log file is not known yet
+        print("cannot read the config", e, file=sys.stderr)
+        return 1
     handlers = [LogFile(cfg.log_file)]
     if sys.stderr:
         handlers.append(logging.StreamHandler())
