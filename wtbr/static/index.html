@@ -73,11 +73,14 @@ i.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margi
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { font-size: 12px; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
-#battles th { cursor: pointer; }
+th button { border: 0; padding: 0; background: none; color: inherit; font-weight: inherit; }
+[data-tip]:focus:not(:focus-visible) { outline: none; }
+[data-tip]:focus-visible { outline: 2px solid var(--accent); }
 td.num, th.num { text-align: right; }
 td.wrap { white-space: normal; min-width: 220px; }
 .scroll { max-height: 520px; overflow: auto; }
 .pill { display: inline-block; min-width: 42px; text-align: center; padding: 1px 6px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+tr.few td { color: var(--text-secondary); }
 .outcome { display: flex; gap: 2px; min-width: 120px; height: 12px; border-radius: 3px; overflow: hidden; }
 .win { color: var(--win); } .loss { color: var(--loss); }
 .alias { border: 0; border-bottom: 1px dashed var(--border); border-radius: 0; padding: 2px 0; width: 160px; background: transparent; }
@@ -303,6 +306,23 @@ function bindTips(root) {
     el.addEventListener("mouseleave", hideTip);
   });
 }
+// charts only: in the battles table it would add a Tab stop for every row
+function bindChartTips(root) {
+  bindTips(root);
+  root.querySelector("svg").setAttribute("role", "group");   // "img" would hide the marks from screen readers
+  root.querySelectorAll("[data-tip]").forEach(el => {
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", new DOMParser().parseFromString(el.dataset.tip.replaceAll("<br>", ", "), "text/html").body.textContent);
+    el.addEventListener("focus", () => {
+      if (!el.matches(":focus-visible")) return;      // a click, the mouse already shows the tooltip
+      const r = el.getBoundingClientRect();
+      showTip({clientX: r.left + r.width / 2, clientY: r.top + r.height / 2}, el.dataset.tip);
+    });
+    el.addEventListener("blur", hideTip);
+  });
+}
+addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
 
 // ---- charts ----
 function counts(bs) { const c = [0,0,0,0]; bs.forEach(b => c[stepIndex(b)]++); return c; }
@@ -361,7 +381,7 @@ function drawDist(bs) {
     });
     el.innerHTML = s + "</svg>";
   }
-  bindTips(el);
+  bindChartTips(el);
 }
 
 function drawSessions(bs) {
@@ -397,7 +417,7 @@ function drawSessions(bs) {
   });
   s += `<text x="${pl - 6}" y="${pt + ih + 14}" text-anchor="end">${t("chart_battles")}</text></svg>`;
   el.innerHTML = s;
-  bindTips(el);
+  bindChartTips(el);
   $("#legend").innerHTML = STEP_TEXT.map((s, i) => `<span>${swatch(i)}${esc(s)}</span>`).join("");
 }
 
@@ -431,7 +451,7 @@ function drawPlayers(bs) {
       <text x="100%" y="${mid}" text-anchor="end" style="font-size:12px">${share}</text></g>`;
   });
   el.innerHTML = s + "</svg>";
-  bindTips(el);
+  bindChartTips(el);
 }
 
 function drawTiles(bs) {
@@ -452,7 +472,7 @@ function drawResults(bs) {
   const row = (label, g) => {
     const n = g.length, sum = k => g.reduce((a, b) => a + b[k], 0), by = RESULTS.map(([r]) => g.filter(b => b.result === r).length);
     const bar = RESULTS.map(([, color], i) => by[i] ? `<span style="flex:${by[i]};background:var(${color})"></span>` : "").join("");
-    return `<tr><td>${label}</td><td class="num">${n}</td>` +
+    return `<tr${rowAttrs(g)}><td>${label}</td><td class="num">${n}</td>` +
       by.map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
       `<td><div class="outcome" aria-hidden="true">${bar}</div></td>
       <td class="num">${sum("my_deaths") ? (sum("my_kills") / sum("my_deaths")).toFixed(1) : "-"}</td></tr>`;
@@ -472,6 +492,9 @@ function groupCells(g) {
   return counts(g).map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
     `<td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td>`;
 }
+// shares of so few battles say little, such rows are muted
+const FEW_BATTLES = 10;
+const rowAttrs = g => g.length < FEW_BATTLES ? ` class="few" title="${t("few_battles", {n: FEW_BATTLES})}"` : "";
 // the most played first, then by name
 const byBattles = ([a, g], [b, h]) => h.length - g.length || a.localeCompare(b);
 
@@ -480,7 +503,7 @@ function drawMaps(bs) {
   const by = {};
   bs.forEach(b => { (by[mapName(b)] ||= []).push(b); });
   $("#maps").innerHTML = `<thead><tr><th>${t("battles_map")}</th><th class="num">${t("setups_battles")}</th>${groupHead()}</tr></thead><tbody>` +
-    Object.entries(by).sort(byBattles).map(([map, g]) => `<tr><td>${esc(map)}</td><td class="num">${g.length}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
+    Object.entries(by).sort(byBattles).map(([map, g]) => `<tr${rowAttrs(g)}><td>${esc(map)}</td><td class="num">${g.length}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
 }
 
 // an enemy team mixes several nations, so one battle counts for each of them
@@ -488,7 +511,7 @@ function drawEnemies(bs) {
   const by = {};
   bs.forEach(b => Object.keys(b.enemies).forEach(c => { (by[c] ||= []).push(b); }));
   $("#enemies").innerHTML = `<thead><tr><th>${t("enemies_nation")}</th><th class="num">${t("setups_battles")}</th><th class="num">${t("enemies_players")}</th>${groupHead()}</tr></thead><tbody>` +
-    Object.entries(by).sort(byBattles).map(([c, g]) => `<tr><td>${esc(countryName(c) || "?")}</td><td class="num">${g.length}</td>
+    Object.entries(by).sort(byBattles).map(([c, g]) => `<tr${rowAttrs(g)}><td>${esc(countryName(c) || "?")}</td><td class="num">${g.length}</td>
       <td class="num">${(g.reduce((a, b) => a + b.enemies[c], 0) / g.length).toFixed(1)}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
 }
 
@@ -501,7 +524,7 @@ function drawSetups(bs) {
   rows.forEach(g => {
     // the BRs of the vehicles are known only for the latest BR of the setup
     const key = g[0].setup_key, s = sk[key], br = g[0].my_br.toFixed(1), latest = g[0].my_br === s?.br;
-    h += `<tr><td>${esc(countryName(s?.country))} ${br}</td>
+    h += `<tr${rowAttrs(g)}><td>${esc(countryName(s?.country))} ${br}</td>
       <td><input class="alias" data-key="${key}" value="${esc(s?.alias || "")}" placeholder="${esc(setupLabel({...s, alias: null}, br))}"><div class="loss" role="alert"></div></td>
       <td class="num">${g.length}</td>${groupCells(g)}
       <td class="wrap muted">${s ? s.units.map(u => esc(unitName(u.unit)) + (latest ? ` (${u.br.toFixed(1)})` : "")).join(", ") : ""}</td></tr>`;
@@ -541,7 +564,7 @@ function drawBattles(bs) {
     ["my_br", "battles_my_br", 1], ["battle_br", "battles_battle_br", 1], ["delta_steps", "battles_difference", 1],
     ["players_above", "battles_players_above", 1], ["players_top", "battles_players_top", 1], ["result", "battles_result"], ["my_kills", "battles_kills", 1], ["my_deaths", "battles_deaths", 1]];
   const rows = sortedBattles(bs);
-  let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th data-k="${k}" class="${num ? "num" : ""}">${t(title)}${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>";
+  let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th class="${num ? "num" : ""}"${sortCol === k ? ` aria-sort="${sortDir > 0 ? "ascending" : "descending"}"` : ""}><button data-k="${k}">${t(title)}<span aria-hidden="true">${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</span></button></th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(b => {
     const i = stepIndex(b);
     h += `<tr title="${esc(b.file)}"><td>${b.started_at.slice(0, 16)}</td><td>${esc(mapName(b))}</td>
@@ -553,8 +576,9 @@ function drawBattles(bs) {
   });
   $("#battles").innerHTML = h + "</tbody>";
   bindTips($("#battles"));   // the empty title of these cells hides the file name of the row
-  $("#battles").querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
-    const k = th.dataset.k; sortDir = sortCol === k ? -sortDir : -1; sortCol = k; saveView({sortCol, sortDir}); drawBattles(filtered());
+  $("#battles").querySelectorAll("th button").forEach(button => button.addEventListener("click", () => {
+    const k = button.dataset.k; sortDir = sortCol === k ? -sortDir : -1; sortCol = k; saveView({sortCol, sortDir}); drawBattles(filtered());
+    $(`#battles [data-k="${k}"]`).focus();   // the header was drawn again
   }));
 }
 

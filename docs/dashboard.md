@@ -81,7 +81,9 @@ Percentages are rounded, so they may not add up to exactly 100%.
 
 ## Charts
 
-Hover over any part of a chart to see the exact numbers.
+Hover over any part of a chart to see the exact numbers, or move through the parts with Tab. Esc hides the numbers.
+
+In the results, setups, maps and enemy nations tables, rows with fewer than 10 battles are gray: their shares say little.
 
 ### Distribution: how far the battle BR is above yours
 
@@ -146,7 +148,7 @@ An enemy team usually mixes several nations, and a battle counts for each of the
 
 ## Battles table
 
-One row per battle, newest first by default. Click a column header to sort by it, click again to reverse the order. Hover over a row to see the name of its replay file.
+One row per battle, newest first by default. Click a column header to sort by it, click again to reverse the order (or use Tab and Enter). Hover over a row to see the name of its replay file.
 
 | Column | Meaning |
 |---|---|

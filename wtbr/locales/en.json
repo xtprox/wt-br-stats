@@ -44,6 +44,7 @@
     "one": "{n} battle",
     "other": "{n} battles"
   },
+  "few_battles": "Fewer than {n} battles, too few for conclusions",
   "no_battles": "No battles match this filter",
 
   "dist_title": "Distribution: how far the battle BR is above yours",
