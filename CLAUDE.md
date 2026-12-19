@@ -8,7 +8,7 @@ A local app for battle rating (BR) statistics of War Thunder battles. Every `sca
 Main metric: how much higher the maximum battle BR (the highest setup BR among all players) is than the BR of the user's setup. Only 4 values are possible: `0.0` (the user is top BR), `+0.3`, `+0.7`, `+1.0` (full uptier). The BR spread in a battle (highest minus lowest setup BR) is at most 1.0 and usually exactly that (91 of 100 battles; the rest had 0.3-0.7). "-1.0" (full downtier) is therefore not a separate value, it is counted as `0.0`. Negative values are impossible.
 
 ## Architecture constraints (deliberate decisions)
-- Python 3.11+ standard library only (`tomllib`, `sqlite3`, `http.server`). No pip dependencies.
+- Python 3.11+ standard library only (`tomllib`, `sqlite3`, `http.server`). No pip dependencies. The only exception is the build tool: `build_exe.py` installs PyInstaller, pinned in `requirements.txt`, into `build/venv`, the app never imports it.
 - The SQLite file `wtbr.sqlite` lives next to the project (the path is set in `config.toml`).
 - Dashboard: a single file, `wtbr/static/index.html`, with charts in plain SVG, no CDN and no frameworks. Themes: system (default, follows `prefers-color-scheme`), light, dark. The choice is kept in `localStorage`; the resolved theme is set as `data-theme` on `<html>`, and the CSS depends only on that attribute.
 - The server listens on `127.0.0.1` by default (`host` in `config.toml`). While it is bound to a loopback address, requests with a foreign `Host` header are rejected (protection from DNS rebinding). POST requests with a foreign `Origin` are rejected; requests without `Origin` (curl) are accepted. The port is opened exclusively: a second copy exits with an error instead of silently sharing the port (Windows allows that by default).
@@ -52,6 +52,8 @@ Main metric: how much higher the maximum battle BR (the highest setup BR among a
 - `wtbr/static/index.html`: dashboard. `tr(key)` gives plain text, `t(key)` gives text escaped for HTML. Filters, chart type and sorting are kept in `localStorage` under `view`. Session = battles with breaks of no more than 90 min. Step colors (`--s0`..`--s3`) have two schemes, kept in `localStorage`: `burn` (default, green 0.0 to red +1.0) and `blue` (light to dark). A new scheme needs light and dark CSS values, an entry in `STEP_INK`, an `<option>` and a `colors_<name>` text.
 - `docs/dashboard.md`: user guide to the selectors, charts and table columns. Update it together with the dashboard.
 - `wtbr/__main__.py`: `python -m wtbr run|scan|rescan|names`.
+- `build_exe.py`: builds `dist/wtbr-<version>-windows-<arch>.zip` (PyInstaller, one folder, not signed) in a temporary folder, so local configs and databases cannot get into it. A new data folder in `wtbr/` needs an `--add-data` there. In the exe `config.ROOT` is the folder of `wtbr.exe`, not the project.
+- `wtbr_exe.py`: entry point of the exe. After an error it waits for Enter if the console window belongs only to it (double click).
 
 ## Verified
 On a set of 101 replays: 100 battles read, 1 skipped (no playersInfo).

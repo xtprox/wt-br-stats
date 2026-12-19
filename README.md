@@ -13,7 +13,7 @@ The dashboard opens at http://localhost:8787/ : a distribution chart (bars or pi
 
 ![](docs/dashboard.png)
 
-There are no external dependencies, only the Python standard library.
+The app has no external dependencies, only the Python standard library.
 
 An open dashboard updates by itself within a few seconds of a new battle being saved, keeping the selected filters. New replays are looked for every `scan_interval_sec`.
 
@@ -22,10 +22,31 @@ At the top of the page you can choose the theme (system by default, light or dar
 ## Requirements
 
 - Windows (Linux also works if you set `replays_dir`).
-- Python 3.11 or newer (`winget install Python.Python.3.12`).
+- Python 3.11 or newer (`winget install Python.Python.3.12`), or the [Windows version without Python](#windows-version-without-python).
 - Replay autosave enabled in the game. Replays are stored in `%LOCALAPPDATA%\WarThunder\Replays`.
 
-## Running
+## Windows version without Python
+
+You can build `wtbr.exe` yourself. Python is needed only for the build, the result runs on computers without it:
+
+```bat
+git clone <url> wt-br-stats
+cd wt-br-stats
+python build_exe.py
+```
+
+This needs Windows, Python 3.11 or newer and internet access. The script installs [PyInstaller](https://pyinstaller.org/) from `requirements.txt` into `build/venv` (your own Python is not changed) and creates `dist/wtbr-<version>-windows-amd64.zip`. The version comes from `wtbr/__init__.py`.
+
+Unpack the archive into a folder you can write to (not `Program Files`) and start `wtbr.exe`. Then open http://localhost:8787/ . Closing the console window stops the app.
+
+- `config.toml`, the database and the log are kept next to `wtbr.exe`. To change the defaults, copy `config.example.toml` to `config.toml` in the same folder.
+- The commands are the same as below, with `wtbr.exe` instead of `python -m wtbr`, for example `wtbr.exe rescan`.
+- Dashboard translations are in `_internal\wtbr\locales`.
+- To update, stop the app and unpack the new version over the old one. The settings and the database are not in the archive, so they stay. Edits to the bundled translations are overwritten.
+- For autostart, put a shortcut to `wtbr.exe` in the startup folder (`Win+R` → `shell:startup`).
+- The exe is not signed, so Windows SmartScreen may warn about it at the first start (**More info** → **Run anyway**).
+
+## Running from source
 
 ```bat
 git clone <url> wt-br-stats
@@ -145,6 +166,9 @@ wtbr/
   i18n.py       dashboard translation loading
   locales/      dashboard translations, en.json is the default and the example
   static/index.html  dashboard (no external libraries)
+wtbr_exe.py     entry point of wtbr.exe
+build_exe.py    builds the Windows version without Python
+requirements.txt  needed only by build_exe.py, not by the app
 tests/          automated tests, fake_replay.py makes the replays for them
 ```
 
