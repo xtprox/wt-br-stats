@@ -1,6 +1,7 @@
 """Build the Windows version that needs no Python: python build_exe.py -> dist/wtbr-<version>-windows-<arch>.zip
 
-PyInstaller is needed only here, the app itself stays on the standard library. It is installed from requirements.txt into build/venv.
+PyInstaller is needed only here, the app itself stays on the standard library. It is installed from requirements.txt
+into a temporary venv, which is removed after the build.
 """
 import os
 import platform
@@ -18,12 +19,11 @@ ROOT = Path(__file__).resolve().parent
 EXTRA_FILES = {"config.example.toml": "config.example.toml", "README.md": "README.md", "LICENSE": "LICENSE.txt"}
 
 
-def build_python():
-    """Python of build/venv with PyInstaller in it."""
-    folder = ROOT / "build" / "venv"
+def build_python(folder):
+    """Python of a new venv in the folder, with PyInstaller in it."""
+    print("installing PyInstaller into a temporary venv...", flush=True)
+    venv.create(folder, with_pip=True)
     python = folder / "Scripts" / "python.exe"
-    if not python.exists():
-        venv.create(folder, with_pip=True)
     subprocess.run([python, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
                     "-r", ROOT / "requirements.txt"], check=True)
     return python
@@ -51,9 +51,10 @@ def build(python, work):
 def main():
     if sys.platform != "win32":
         sys.exit("wtbr.exe can only be built on Windows")
-    python = build_python()
     # built in a temporary folder, so a config or a database from the project cannot get into the archive
-    with tempfile.TemporaryDirectory(prefix="wtbr-build-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="wtbr-build-", ignore_cleanup_errors=True) as tmp:
+        python = build_python(Path(tmp, "venv"))
+        print("building wtbr.exe...", flush=True)
         app = build(python, Path(tmp))
         subprocess.run([app / "wtbr.exe", "--help"], check=True, stdout=subprocess.DEVNULL)
         name = "wtbr-%s-windows-%s" % (__version__, platform.machine().lower())
