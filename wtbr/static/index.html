@@ -239,11 +239,12 @@ let chartKind = view.chart === "pie" ? "pie" : "bar";
 const unitName = u => DATA.names[u] || u;
 const pct = (a, b) => b ? Math.round(a * 100 / b) + "%" : "-";
 const setupByKey = () => Object.fromEntries(DATA.setups.map(s => [s.key, s]));
-function setupLabel(s) {
+// the game can change the BR of a setup: s.br is the latest one, battles keep their own
+function setupLabel(s, br = s?.br.toFixed(1)) {
   if (!s) return "?";
   if (s.alias) return s.alias;
   const top = s.units.slice(0, 3).map(u => unitName(u.unit)).join(", ");
-  return `${countryName(s.country)} ${s.br.toFixed(1)} · ${top}${s.units.length > 3 ? "…" : ""}`;
+  return `${countryName(s.country)} ${br} · ${top}${s.units.length > 3 ? "…" : ""}`;
 }
 function stepIndex(b) { return Math.max(0, Math.min(3, b.delta_steps)); }
 
@@ -272,11 +273,12 @@ function fillFilters() {
   restoreFilter("mode");
   const mode = $("#f-mode").value, bs = ALL.filter(b => mode === "all" || b.mode === mode), played = {}, sessions = {};
   bs.forEach(b => {
-    played[b.setup_key] = (played[b.setup_key] || 0) + 1;
+    (played[b.setup_key] ||= []).push(b.my_br);
     (sessions[b.session] ||= []).push(b);
   });
+  const brRange = brs => [...new Set([Math.min(...brs), Math.max(...brs)])].map(br => br.toFixed(1)).join("-");
   $("#f-setup").innerHTML = '<option value="">' + t("filter_all") + '</option>' + DATA.setups.filter(s => played[s.key])
-    .map(s => `<option value="${s.key}">${esc(setupLabel(s))} (${played[s.key]})</option>`).join("");
+    .map(s => `<option value="${s.key}">${esc(setupLabel(s, brRange(played[s.key])))} (${played[s.key].length})</option>`).join("");
   restoreFilter("setup");
   $("#f-session").innerHTML = '<option value="">' + t("filter_all") + '</option>' + Object.entries(sessions).reverse()
     .map(([, bs]) => `<option value="${bs[0].session_start}">${bs[0].session_start.slice(0, 16)} (${bs.length})</option>`).join("");
@@ -490,17 +492,19 @@ function drawEnemies(bs) {
       <td class="num">${(g.reduce((a, b) => a + b.enemies[c], 0) / g.length).toFixed(1)}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
 }
 
+// one row for each BR a setup was played at
 function drawSetups(bs) {
   const sk = setupByKey(), by = {};
-  bs.forEach(b => { (by[b.setup_key] ||= []).push(b); });
-  const rows = Object.entries(by).sort((a, b) => b[1].length - a[1].length);
+  bs.forEach(b => { (by[b.setup_key + b.my_br] ||= []).push(b); });
+  const rows = Object.values(by).sort((a, b) => b.length - a.length);
   let h = `<thead><tr><th>${t("setups_setup")}</th><th>${t("setups_name")}</th><th class="num">${t("setups_battles")}</th>${groupHead()}<th>${t("setups_vehicles")}</th></tr></thead><tbody>`;
-  rows.forEach(([key, g]) => {
-    const s = sk[key];
-    h += `<tr><td>${esc(countryName(s?.country))} ${s ? s.br.toFixed(1) : ""}</td>
-      <td><input class="alias" data-key="${key}" value="${esc(s?.alias || "")}" placeholder="${esc(setupLabel({...s, alias: null}))}"><div class="loss" role="alert"></div></td>
+  rows.forEach(g => {
+    // the BRs of the vehicles are known only for the latest BR of the setup
+    const key = g[0].setup_key, s = sk[key], br = g[0].my_br.toFixed(1), latest = g[0].my_br === s?.br;
+    h += `<tr><td>${esc(countryName(s?.country))} ${br}</td>
+      <td><input class="alias" data-key="${key}" value="${esc(s?.alias || "")}" placeholder="${esc(setupLabel({...s, alias: null}, br))}"><div class="loss" role="alert"></div></td>
       <td class="num">${g.length}</td>${groupCells(g)}
-      <td class="wrap muted">${s ? s.units.map(u => `${esc(unitName(u.unit))} (${u.br.toFixed(1)})`).join(", ") : ""}</td></tr>`;
+      <td class="wrap muted">${s ? s.units.map(u => esc(unitName(u.unit)) + (latest ? ` (${u.br.toFixed(1)})` : "")).join(", ") : ""}</td></tr>`;
   });
   $("#setups").innerHTML = h + "</tbody>";
   document.querySelectorAll(".alias").forEach(inp => {
@@ -526,7 +530,7 @@ async function saveAlias(inp, error) {
 let sortCol = view.sortCol || "started_at", sortDir = view.sortDir || -1;
 function sortedBattles(bs) {
   // setups sort by the label shown in the table, not by the internal key
-  const sk = setupByKey(), sortValue = b => sortCol === "setup_key" ? setupLabel(sk[b.setup_key]).toLocaleLowerCase() : b[sortCol];
+  const sk = setupByKey(), sortValue = b => sortCol === "setup_key" ? setupLabel(sk[b.setup_key], b.my_br.toFixed(1)).toLocaleLowerCase() : b[sortCol];
   return bs.map(b => [sortValue(b), b]).sort(([a], [b]) => (a > b ? 1 : a < b ? -1 : 0) * sortDir).map(([, b]) => b);
 }
 const brTip = b => brList(b).map(([br, n]) => brSteps(br, b.my_br) === 0 ? `<b>${t("players_mine", {br})}: ${n}</b>` : `${br}: ${n}`).join("<br>");
@@ -541,7 +545,7 @@ function drawBattles(bs) {
   rows.forEach(b => {
     const i = stepIndex(b);
     h += `<tr title="${esc(b.file)}"><td>${b.started_at.slice(0, 16)}</td><td>${esc(mapName(b))}</td>
-      <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td>${esc(setupLabel(sk[b.setup_key]))}</td>
+      <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td>${esc(setupLabel(sk[b.setup_key], b.my_br.toFixed(1)))}</td>
       <td class="num">${b.my_br.toFixed(1)}</td><td class="num">${b.battle_min_br.toFixed(1)}-${b.battle_br.toFixed(1)}</td>
       <td class="num"><span class="pill" style="background:${col[i]};color:${STEP_INK[scheme][i]}">${b.delta}</span></td>
       <td class="num">${b.players_above} / ${b.players_count}</td><td class="num" title="" data-tip="${esc(brTip(b))}">${b.players_top} / ${b.players_count}</td>

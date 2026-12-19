@@ -59,7 +59,7 @@ Filters apply to everything below them: the tiles, all charts and all tables. Th
 | Filter | What it selects |
 |---|---|
 | Mode | `ground`, `air` or `naval`. The mode is determined by the vehicles in your setup: any ground vehicle makes it `ground`, aircraft only makes it `air`. Until you pick one, it is the mode you have played most, because air and ground matchmaking differ too much to mix. Pick `all` to see everything together |
-| Setup | battles played with one setup. Only setups with battles in the selected mode are listed. The number in brackets is how many, regardless of the other filters. The most played setups come first |
+| Setup | battles played with one setup. Only setups with battles in the selected mode are listed. The number in brackets is how many, regardless of the other filters. If the game changed the BR of a setup, the filter covers all its BRs and shows them as a range, for example `14.7-15.3`. The most played setups come first |
 | Result | `win`, `loss`, or `no result` (usually battles you left before the end) |
 | From, To | battles by start date. Both dates are included |
 | Session | one session, listed by the start time of its first battle, newest first. Only sessions with battles in the selected mode are listed, the number in brackets is how many |
@@ -121,16 +121,16 @@ If your BR was not the same in all these battles, the rows show the difference f
 
 ## Setups table
 
-One row per setup, the most played first. The numbers cover only the battles that match the filters.
+One row per setup, the most played first. If the game changed the BR of a setup, it has a row for each BR you played it at. The numbers cover only the battles that match the filters.
 
 | Column | Meaning |
 |---|---|
 | Setup | nation and BR of the setup |
-| Name (editable) | your own name for the setup. Type it and press Enter or click elsewhere to save. It is then used in the Setup filter and the battles table. If it could not be saved, a message appears under the field, press Enter to try again. Clear the field to go back to the automatic name |
+| Name (editable) | your own name for the setup. Type it and press Enter or click elsewhere to save. It is then used in the Setup filter and the battles table, for all BRs of the setup. If it could not be saved, a message appears under the field, press Enter to try again. Clear the field to go back to the automatic name |
 | Battles | number of battles with this setup |
 | 0.0, +0.3, +0.7, +1.0 | battles with each difference: the number and its share of this setup's battles |
 | Avg. uptier | average difference for this setup |
-| Vehicles | all vehicles in the setup with their BR, highest first |
+| Vehicles | all vehicles in the setup with their BR, highest first. Rows with an older BR of the setup list the vehicles without BRs, only the latest ones are stored |
 
 ## Maps and Enemy nations tables
 

@@ -58,6 +58,13 @@ class DatabaseTest(DbTestCase):
         self.assertEqual(self.db.setups()[0]["alias"], "favorite")
         self.assertEqual(len({v0, v1, self.db.version()}), 3)     # the dashboard reloads after each of them
 
+    def test_setup_keeps_the_br_of_its_newest_battle(self):
+        for day, rank in ((10, 31), (20, 33), (15, 31)):    # the game raised the BR, then an older replay is read
+            self.db.save_battle(self.battle(name="#2026.12.%d 20.00.00.wrpl" % day, players=[fake.player(fake.ME, rank)]))
+        [s] = self.db.setups()
+        self.assertEqual((s["br"], s["units"][0]["br"], s["battles"]), (12.0, 12.0, 3))
+        self.assertEqual([b["my_br"] for b in self.db.battles()], [11.3, 11.3, 12.0])
+
     def test_setup_key(self):
         a, b = {"unit": "a"}, {"unit": "b"}
         key = dbmod.setup_key("ussr", "ground", [a, b])

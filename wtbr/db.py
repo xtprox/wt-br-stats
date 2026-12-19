@@ -220,9 +220,11 @@ class Database:
         """Returns the old name of the replay if this battle was already saved under another one."""
         key = setup_key(b["country"], b["mode"], b["units"])
         with self._lock, self.connect() as c:
+            # the BRs of a setup are the ones of its newest battle, also when an older replay is read later
             c.execute("INSERT INTO setups(key, country, mode, br, units) VALUES (?,?,?,?,?) "
-                      "ON CONFLICT(key) DO UPDATE SET br=excluded.br, units=excluded.units",
-                      (key, b["country"], b["mode"], b["my_br"], json.dumps(b["units"])))
+                      "ON CONFLICT(key) DO UPDATE SET br=excluded.br, units=excluded.units "
+                      "WHERE NOT EXISTS (SELECT 1 FROM battles WHERE setup_key = excluded.key AND started_at > ?)",
+                      (key, b["country"], b["mode"], b["my_br"], json.dumps(b["units"]), b["started_at"]))
             c.execute("DELETE FROM battles WHERE file = ?", (b["file"],))
             old_name = self._delete_copies(c, b["file"], b["start_time"], b["my_user_id"])
             cols = ["file", "started_at", "level", "mission", "mode", "result", "time_played", "my_user_id",
