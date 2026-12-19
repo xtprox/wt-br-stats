@@ -88,8 +88,11 @@ def results(players, status="success"):
 
 
 def write(folder, name="#2026.12.18 20.00.00.wrpl", players=None, status="success", block=None, age=3600,
-          level="levels/avg_greece.bin", mission="greece_Dom", session_type=0x20):
-    """Write a replay `age` seconds old and return its path. block=b"" means that the battle is still running."""
+          level="levels/avg_greece.bin", mission="greece_Dom", session_type=0x20, start=0):
+    """Write a replay `age` seconds old and return its path. block=b"" means that the battle is still running.
+
+    start is the unix time of the battle start, 0 = unknown.
+    """
     if block is None:
         block = encode_blk(results(default_players() if players is None else players, status))
     head = bytearray(0x400)
@@ -98,6 +101,7 @@ def write(folder, name="#2026.12.18 20.00.00.wrpl", players=None, status="succes
     head[0x18C:0x18C + len(mission)] = mission.encode()
     struct.pack_into("<I", head, 0x2AC, len(head) if block else 0)
     struct.pack_into("<I", head, 0x2D8, session_type)
+    struct.pack_into("<I", head, 0x38C, start)
     path = os.path.join(folder, name)
     with open(path, "wb") as f:
         f.write(head + block)

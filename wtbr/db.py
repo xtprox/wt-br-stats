@@ -62,6 +62,10 @@ MIGRATIONS = [
      "p.units, p.kills, p.deaths, p.score FROM players p JOIN battles b ON b.id = p.battle_id",
      "DROP TABLE players",
      "ALTER TABLE players_new RENAME TO players"),
+    # started_at used to hold the time from the file name, which is the end of the battle. The scanner then fills
+    # start_time (unix, NULL = unknown) and the exact started_at from the replays that still exist.
+    ("ALTER TABLE battles ADD COLUMN start_time INTEGER",
+     "UPDATE battles SET started_at = COALESCE(datetime(started_at, '-' || COALESCE(time_played, 0) || ' seconds'), started_at)"),
 ]
 
 
@@ -194,22 +198,36 @@ class Database:
             return {r["key"]: r["value"] for r in c.execute("SELECT key, value FROM meta")}
 
     def version(self):
-        """Changes whenever a battle is saved (ids are never reused) or vehicle names are first loaded."""
+        """Changes whenever a battle is saved (ids are never reused), gets its start time or vehicle names are first loaded."""
         with self.connect() as c:
-            return "%d-%d" % tuple(c.execute("SELECT (SELECT COALESCE(MAX(id), 0) FROM battles), "
-                                             "(SELECT COUNT(*) FROM unit_names)").fetchone())
+            return "%d-%d-%d" % tuple(c.execute("SELECT (SELECT COALESCE(MAX(id), 0) FROM battles), "
+                                                "(SELECT COUNT(start_time) FROM battles), "
+                                                "(SELECT COUNT(*) FROM unit_names)").fetchone())
 
     # --- battles -----------------------------------------------------------
+    @staticmethod
+    def _delete_copies(c, file, start_time, my_user_id):
+        """Delete the same battle saved from a replay with another name and return that name.
+
+        Nobody starts two battles in the same second, so the start time tells that it is the same one.
+        """
+        same = "start_time = ? AND my_user_id = ? AND file <> ?"     # never true for an unknown start time
+        row = c.execute("SELECT file FROM battles WHERE " + same, (start_time, my_user_id, file)).fetchone()
+        c.execute("DELETE FROM battles WHERE " + same, (start_time, my_user_id, file))
+        return row["file"] if row else None
+
     def save_battle(self, b):
+        """Returns the old name of the replay if this battle was already saved under another one."""
         key = setup_key(b["country"], b["mode"], b["units"])
         with self._lock, self.connect() as c:
             c.execute("INSERT INTO setups(key, country, mode, br, units) VALUES (?,?,?,?,?) "
                       "ON CONFLICT(key) DO UPDATE SET br=excluded.br, units=excluded.units",
                       (key, b["country"], b["mode"], b["my_br"], json.dumps(b["units"])))
             c.execute("DELETE FROM battles WHERE file = ?", (b["file"],))
+            old_name = self._delete_copies(c, b["file"], b["start_time"], b["my_user_id"])
             cols = ["file", "started_at", "level", "mission", "mode", "result", "time_played", "my_user_id",
                     "country", "my_br", "battle_br", "battle_min_br", "delta_steps", "delta", "players_count",
-                    "players_above", "players_top", "my_kills", "my_deaths", "my_score", "session_type"]
+                    "players_above", "players_top", "my_kills", "my_deaths", "my_score", "session_type", "start_time"]
             cur = c.execute("INSERT INTO battles(%s, setup_key) VALUES (%s, ?)" % (",".join(cols), ",".join("?" * len(cols))),
                             [b[k] for k in cols] + [key])
             bid = cur.lastrowid
@@ -218,15 +236,19 @@ class Database:
                           [(bid, p["is_me"], p["team"], p["country"], p["br"],
                             json.dumps([u["unit"] for u in p["units"]]), p["kills"], p["deaths"], p["score"])
                            for p in b["players"]])
-        return bid
+        return old_name
 
-    def files_without_session_type(self):
+    def files_without_header(self):
         with self.connect() as c:
-            return {r["file"] for r in c.execute("SELECT file FROM battles WHERE session_type IS NULL")}
+            return {r["file"] for r in c.execute("SELECT file FROM battles WHERE session_type IS NULL OR start_time IS NULL")}
 
-    def set_session_type(self, file, session_type):
+    def set_header(self, file, session_type, start_time, started_at):
+        """Fill the fields that older versions did not store. An unknown start time keeps the estimated started_at."""
         with self._lock, self.connect() as c:
-            c.execute("UPDATE battles SET session_type = ? WHERE file = ?", (session_type, file))
+            c.execute("UPDATE battles SET session_type = ?, start_time = ?, started_at = COALESCE(?, started_at) "
+                      "WHERE file = ?", (session_type, start_time, started_at, file))
+            row = c.execute("SELECT my_user_id FROM battles WHERE file = ?", (file,)).fetchone()
+            return self._delete_copies(c, file, start_time, row["my_user_id"]) if row else None
 
     def battles(self):
         """All battles; "enemies" is the number of players of each nation in the enemy team."""

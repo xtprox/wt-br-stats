@@ -103,6 +103,12 @@ class MigrationTest(DbTestCase):
         dbmod.Database(self.path)
         self.assertEqual(self.files("backup"), [backup])          # nothing to upgrade, no new copy
 
+    def test_upgrade_turns_the_end_of_a_battle_into_its_start(self):
+        self.old_database()
+        self.sql("UPDATE battles SET started_at = '2026-12-19 00:05:00', time_played = 600")
+        dbmod.Database(self.path)
+        self.assertEqual(self.sql("SELECT started_at, start_time FROM battles"), [("2026-12-18 23:55:00", None)])
+
     def test_failed_upgrade_changes_nothing(self):
         self.old_database()
         before = self.structure(self.path)

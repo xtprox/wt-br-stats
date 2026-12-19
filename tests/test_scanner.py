@@ -2,7 +2,7 @@ import os
 import shutil
 from unittest import mock
 
-from wtbr import db as dbmod
+from wtbr import db as dbmod, replay
 from wtbr.scanner import Scanner
 
 from . import fake_replay as fake
@@ -91,6 +91,48 @@ class ScannerTest(ReplaysTestCase):
         os.mkdir(self.replays)
         self.scanner.scan_once()
         self.assertEqual(self.db.meta()["folder_problem"], "")
+
+    def test_renamed_replay_is_counted_once(self):
+        start = 1_700_000_000
+        self.write("old.wrpl", start=start)
+        self.write("next.wrpl", start=start + 900)
+        self.assertEqual(self.scanner.scan_once(), 2)
+        os.rename(os.path.join(self.replays, "old.wrpl"), os.path.join(self.replays, "best battle.wrpl"))
+        self.assertEqual(self.scanner.scan_once(), 0)
+        self.assertEqual([b["file"] for b in self.db.battles()], ["best battle.wrpl", "next.wrpl"])
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM players"), [(10,)])
+
+    def test_copy_of_a_replay_is_counted_once(self):
+        self.write("a.wrpl", start=1_700_000_000)
+        self.write("b.wrpl", start=1_700_000_000)
+        self.assertEqual(self.scanner.scan_once(), 1)
+        version = self.db.version()
+        self.assertEqual(self.scanner.scan_once(), 0)
+        self.assertEqual(self.db.version(), version)        # the two files do not replace each other forever
+        self.assertEqual(len(self.db.battles()), 1)
+
+    def test_battles_of_another_account_are_not_copies(self):
+        self.write("a.wrpl", start=1_700_000_000)
+        self.scanner.scan_once()
+        self.scanner.my_user_id = "2003"
+        self.write("b.wrpl", start=1_700_000_000)
+        self.assertEqual(self.scanner.scan_once(), 1)
+        self.assertEqual(len(self.db.battles()), 2)
+
+    def test_fills_the_start_time_of_old_battles(self):
+        start = 1_700_000_000
+        for i, name in enumerate(("a.wrpl", "copy of a.wrpl", "gone.wrpl")):
+            path = self.write(name, start=start + i)
+        self.scanner.scan_once()
+        os.remove(path)
+        self.write("copy of a.wrpl", start=start)
+        self.sql("UPDATE battles SET start_time = NULL, started_at = '2020-01-01 00:00:00'")
+        self.sql("UPDATE files SET size = (SELECT size FROM files WHERE name = 'a.wrpl')")
+        version = self.db.version()
+        self.assertEqual(self.scanner.scan_once(), 0)
+        self.assertNotEqual(self.db.version(), version)     # an open dashboard reloads
+        rows = self.sql("SELECT start_time, started_at FROM battles ORDER BY start_time")
+        self.assertEqual(rows, [(None, "2020-01-01 00:00:00"), (start, replay.local_time(start))])
 
     def test_fills_the_session_type_of_old_battles(self):
         self.write("here.wrpl", session_type=7)

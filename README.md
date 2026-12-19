@@ -76,7 +76,7 @@ Options for every `python -m wtbr` command: `--config <path>` uses another confi
 
 Vehicle names are downloaded automatically when one of your setups has a vehicle without a name: at the first start and when you play a new vehicle after a game update. The public datamine may get new vehicles later than the game, so until then the download (about 6 MB) is repeated once a day. Run `python -m wtbr names` after changing `names_language`, then reload the dashboard.
 
-The game keeps only the last ~100 replays and deletes older ones, but battles stay in the database forever.
+The game keeps only the last ~100 replays and deletes older ones, but battles stay in the database forever. You can rename or copy a replay: the battle is still counted once.
 
 The log is written to `wtbr.log` and the database to `wtbr.sqlite`, both next to the project. The database holds your account ID, but no nicknames, clans or account IDs of other players. At 1 MB the log is renamed to `wtbr.old.log`, replacing the previous one, and a new log is started.
 

@@ -127,7 +127,7 @@ One row per battle, newest first by default. Click a column header to sort by it
 
 | Column | Meaning |
 |---|---|
-| Date | when the battle started |
+| Date | when the battle started. The date in the name of the replay file is later: the game saves the replay after the battle |
 | Map | internal name of the map from the game files |
 | Mode | `ground`, `air` or `naval`, the same as in the filter |
 | Setup | your setup: its own name if you gave it one, otherwise the nation, BR and first three vehicles |
