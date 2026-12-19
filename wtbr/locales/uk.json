@@ -63,6 +63,18 @@
   "sessions_note": "останні {n}, частка боїв",
   "sessions_label": "Розподіл різниці БР по сесіях",
 
+  "players_title": "Гравці за БР",
+  "players_note": "обидві команди, разом із тобою",
+  "players_note_diff": "обидві команди, разом із тобою · різниця з твоїм БР",
+  "players_mine": "{br} (твій БР)",
+  "players_count": {
+    "one": "{n} гравець",
+    "few": "{n} гравці",
+    "many": "{n} гравців",
+    "other": "{n} гравця"
+  },
+  "players_avg": "Сер. за бій: {avg}",
+
   "setups_title": "Сетапи",
   "setups_setup": "Сетап",
   "setups_name": "Назва (можна змінити)",

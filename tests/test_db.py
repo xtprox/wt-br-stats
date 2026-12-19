@@ -41,6 +41,7 @@ class DatabaseTest(DbTestCase):
         [b] = self.db.battles()
         self.assertEqual((b["my_br"], b["battle_br"], b["delta"], b["result"]), (11.3, 12.0, "+0.7", "win"))
         self.assertEqual(b["enemies"], {"germany": 2, "usa": 1})
+        self.assertEqual(b["player_brs"], {"12.0": 2, "11.3": 1, "11.0": 2})
         with open(self.path, "rb") as f:
             self.assertNotIn(b"player_", f.read())     # the nicknames of the made-up replay
         [s] = self.db.setups()

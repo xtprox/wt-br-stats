@@ -142,6 +142,11 @@ td.wrap { white-space: normal; min-width: 220px; }
   </section>
 
   <section class="card">
+    <div class="chart-head"><h2 data-i18n="players_title"></h2><span class="muted" id="players-note"></span></div>
+    <div id="players"></div>
+  </section>
+
+  <section class="card">
     <h2 data-i18n="setups_title"></h2>
     <div class="scroll"><table id="setups"></table></div>
   </section>
@@ -377,6 +382,38 @@ function drawSessions(bs) {
   $("#legend").innerHTML = STEP_TEXT.map((s, i) => `<span>${swatch(i)}${esc(s)}</span>`).join("");
 }
 
+// ---- players of both teams by BR; battles with different BRs of yours are compared by the difference from it ----
+const brSteps = (br, mine) => Math.round((br - mine) * 3);   // BRs are rounded, 3 steps are 1.0
+const stepLabel = i => (i > 0 ? "+" : i < 0 ? "-" : "") + (Math.abs(i) / 3).toFixed(1);
+const brList = b => Object.entries(b.player_brs).sort(([x], [y]) => y - x);
+
+function drawPlayers(bs) {
+  const el = $("#players"), sameBr = bs.every(b => b.my_br === bs[0].my_br), by = {};
+  $("#players-note").textContent = bs.length ? tr(sameBr ? "players_note" : "players_note_diff") : "";
+  if (!bs.length) { el.innerHTML = '<div class="empty">' + t("no_battles") + '</div>'; return; }
+  bs.forEach(b => brList(b).forEach(([br, n]) => {
+    const row = by[sameBr ? br : stepLabel(brSteps(br, b.my_br))] ||= {n: 0, mine: brSteps(br, b.my_br) === 0};
+    row.n += n;
+  }));
+  const rows = Object.entries(by).sort(([x], [y]) => y - x), total = rows.reduce((a, [, r]) => a + r.n, 0);
+  const H = 28, left = 110, right = 120;
+  // no viewBox: the bars stretch with the card, the text keeps its size
+  let s = `<svg width="100%" height="${rows.length * H}" role="img" aria-label="${t("players_title")}">`;
+  rows.forEach(([br, {n, mine}], i) => {
+    const y = i * H, mid = y + H / 2 + 4, share = (n * 100 / total).toFixed(1) + "%";
+    const label = mine ? t("players_mine", {br}) : br, width = f => `width:calc((100% - ${left + right}px) * ${f})`;
+    const html = `<b>${label}</b><br>${t("players_count", {n})} · ${share}<br>${t("players_avg", {avg: (n / bs.length).toFixed(1)})}`;
+    s += `<g class="hitgroup" data-tip="${esc(html)}"><rect class="hit" y="${y}" width="100%" height="${H}"/>
+      <text class="${mine ? "val" : ""}" x="0" y="${mid}" style="font-size:12px">${label}</text>
+      <rect x="${left}" y="${y + 6}" height="${H - 12}" rx="3" fill="var(--grid)" style="${width(1)}"/>
+      <rect class="mark" x="${left}" y="${y + 6}" height="${H - 12}" rx="3" fill="${mine ? "var(--accent)" : "var(--text-secondary)"}" style="${width(n / total)}"/>
+      <text class="val" x="100%" dx="-58" y="${mid}" text-anchor="end">${n}</text>
+      <text x="100%" y="${mid}" text-anchor="end" style="font-size:12px">${share}</text></g>`;
+  });
+  el.innerHTML = s + "</svg>";
+  bindTips(el);
+}
+
 function drawTiles(bs) {
   const n = bs.length, c = counts(bs);
   const avg = n ? (bs.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2) : "-";
@@ -452,6 +489,7 @@ function sortedBattles(bs) {
   const sk = setupByKey(), sortValue = b => sortCol === "setup_key" ? setupLabel(sk[b.setup_key]).toLocaleLowerCase() : b[sortCol];
   return bs.map(b => [sortValue(b), b]).sort(([a], [b]) => (a > b ? 1 : a < b ? -1 : 0) * sortDir).map(([, b]) => b);
 }
+const brTip = b => brList(b).map(([br, n]) => brSteps(br, b.my_br) === 0 ? `<b>${t("players_mine", {br})}: ${n}</b>` : `${br}: ${n}`).join("<br>");
 function drawBattles(bs) {
   const sk = setupByKey(), col = COLORS();
   $("#export").disabled = !bs.length;
@@ -466,10 +504,11 @@ function drawBattles(bs) {
       <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td>${esc(setupLabel(sk[b.setup_key]))}</td>
       <td class="num">${b.my_br.toFixed(1)}</td><td class="num">${b.battle_min_br.toFixed(1)}-${b.battle_br.toFixed(1)}</td>
       <td class="num"><span class="pill" style="background:${col[i]};color:${STEP_INK[scheme][i]}">${b.delta}</span></td>
-      <td class="num">${b.players_above} / ${b.players_count}</td><td class="num">${b.players_top} / ${b.players_count}</td>
+      <td class="num">${b.players_above} / ${b.players_count}</td><td class="num" title="" data-tip="${esc(brTip(b))}">${b.players_top} / ${b.players_count}</td>
       <td class="${b.result}">${esc(trOr("result_" + b.result, b.result))}</td><td class="num">${b.my_kills}</td><td class="num">${b.my_deaths}</td></tr>`;
   });
   $("#battles").innerHTML = h + "</tbody>";
+  bindTips($("#battles"));   // the empty title of these cells hides the file name of the row
   $("#battles").querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
     const k = th.dataset.k; sortDir = sortCol === k ? -sortDir : -1; sortCol = k; saveView({sortCol, sortDir}); drawBattles(filtered());
   }));
@@ -501,7 +540,7 @@ $("#export").addEventListener("click", () => {
 
 function render() {
   const bs = filtered();
-  drawTiles(bs); drawDist(bs); drawSessions(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawBattles(bs);
+  drawTiles(bs); drawDist(bs); drawSessions(bs); drawPlayers(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawBattles(bs);
   drawStatus();
 }
 

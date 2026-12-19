@@ -251,14 +251,17 @@ class Database:
             return self._delete_copies(c, file, start_time, row["my_user_id"]) if row else None
 
     def battles(self):
-        """All battles; "enemies" is the number of players of each nation in the enemy team."""
-        enemies = {}
+        """All battles; "enemies" is the number of players of each nation in the enemy team, "player_brs" of each BR in both."""
+        enemies, player_brs = {}, {}
         with self.connect() as c:
             for r in c.execute("SELECT p.battle_id, p.country, COUNT(*) AS n FROM battles b "
                                "JOIN players me ON me.battle_id = b.id AND me.is_me "
                                "JOIN players p ON p.battle_id = b.id AND p.team <> me.team GROUP BY p.battle_id, p.country"):
                 enemies.setdefault(r["battle_id"], {})[r["country"]] = r["n"]
-            return [{**dict(r), "enemies": enemies.get(r["id"], {})} for r in c.execute(
+            for r in c.execute("SELECT battle_id, br, COUNT(*) AS n FROM players WHERE br IS NOT NULL "
+                               "GROUP BY battle_id, br ORDER BY br DESC"):
+                player_brs.setdefault(r["battle_id"], {})["%.1f" % r["br"]] = r["n"]
+            return [{**dict(r), "enemies": enemies.get(r["id"], {}), "player_brs": player_brs.get(r["id"], {})} for r in c.execute(
                 "SELECT id, file, started_at, level, mission, mode, result, time_played, country, setup_key, my_br, "
                 "battle_br, battle_min_br, delta_steps, delta, players_count, players_above, players_top, my_kills, "
                 "my_deaths, my_score FROM battles ORDER BY started_at")]
