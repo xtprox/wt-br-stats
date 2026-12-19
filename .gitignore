@@ -5,5 +5,4 @@ config.toml
 *.sqlite-journal
 *.log
 .venv/
-build/
 dist/

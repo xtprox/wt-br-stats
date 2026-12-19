@@ -32,10 +32,10 @@ You can build `wtbr.exe` yourself. Python is needed only for the build, the resu
 ```bat
 git clone <url> wt-br-stats
 cd wt-br-stats
-python build_exe.py
+.\build.bat
 ```
 
-This needs Windows, Python 3.11 or newer and internet access. The script installs [PyInstaller](https://pyinstaller.org/) from `requirements.txt` into `build/venv` (your own Python is not changed) and creates `dist/wtbr-<version>-windows-amd64.zip`. The version comes from `wtbr/__init__.py`.
+This needs Windows, Python 3.11 or newer and internet access. The script installs [PyInstaller](https://pyinstaller.org/) from `requirements.txt` into a temporary virtual environment, which is removed after the build (your own Python is not changed), and creates `dist/wtbr-<version>-windows-amd64.zip`. The version comes from `wtbr/__init__.py`. You can also double-click `build.bat`, or run `python build_exe.py`, which does the same without waiting for a key at the end.
 
 Unpack the archive into a folder you can write to (not `Program Files`) and start `wtbr.exe`. Then open http://localhost:8787/ . Closing the console window stops the app.
 
@@ -168,6 +168,7 @@ wtbr/
   static/index.html  dashboard (no external libraries)
 wtbr_exe.py     entry point of wtbr.exe
 build_exe.py    builds the Windows version without Python
+build.bat       runs build_exe.py and keeps the window open
 requirements.txt  needed only by build_exe.py, not by the app
 tests/          automated tests, fake_replay.py makes the replays for them
 ```
