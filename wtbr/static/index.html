@@ -72,11 +72,13 @@ svg .val { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
 i.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-th { font-size: 12px; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); cursor: pointer; }
+th { font-size: 12px; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+#battles th { cursor: pointer; }
 td.num, th.num { text-align: right; }
 td.wrap { white-space: normal; min-width: 220px; }
 .scroll { max-height: 520px; overflow: auto; }
 .pill { display: inline-block; min-width: 42px; text-align: center; padding: 1px 6px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+.outcome { display: flex; gap: 2px; min-width: 120px; height: 12px; border-radius: 3px; overflow: hidden; }
 .win { color: var(--win); } .loss { color: var(--loss); }
 .alias { border: 0; border-bottom: 1px dashed var(--border); border-radius: 0; padding: 2px 0; width: 160px; background: transparent; }
 #conn { font-size: 12px; color: var(--win); white-space: nowrap; }
@@ -110,7 +112,7 @@ td.wrap { white-space: normal; min-width: 220px; }
 
   <section class="card filters" data-i18n-label="filters">
     <label><span data-i18n="filter_mode"></span>
-      <select id="f-mode"><option value="" data-i18n="filter_all"></option><option value="ground" data-i18n="mode_ground"></option><option value="air" data-i18n="mode_air"></option><option value="naval" data-i18n="mode_naval"></option></select>
+      <select id="f-mode"><option value="all" data-i18n="filter_all"></option><option value="ground" data-i18n="mode_ground"></option><option value="air" data-i18n="mode_air"></option><option value="naval" data-i18n="mode_naval"></option></select>
     </label>
     <label><span data-i18n="filter_setup"></span> <select id="f-setup"></select></label>
     <label><span data-i18n="battles_result"></span>
@@ -139,6 +141,11 @@ td.wrap { white-space: normal; min-width: 220px; }
       <div id="sessions"></div>
       <div class="legend" id="legend"></div>
     </div>
+  </section>
+
+  <section class="card">
+    <div class="chart-head"><h2 data-i18n="results_title"></h2><span class="muted" data-i18n="results_note"></span></div>
+    <div class="scroll"><table id="results"></table></div>
   </section>
 
   <section class="card">
@@ -217,10 +224,16 @@ function saveView(changes) {
   Object.assign(view, changes);
   localStorage.setItem("view", JSON.stringify(view));
 }
+// air and ground matchmaking differ too much for one number, so until a mode is picked it is the most played one
+function defaultMode() {
+  const n = {};
+  ALL.forEach(b => { n[b.mode] = (n[b.mode] || 0) + 1; });
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "all";
+}
 function restoreFilter(name) {
   const el = $("#f-" + name);
-  el.value = view[name] || "";
-  if (el.selectedIndex === -1) el.value = "";   // the saved option no longer exists
+  el.value = view[name] || (name === "mode" ? defaultMode() : "");
+  if (el.selectedIndex === -1) el.selectedIndex = 0;   // the saved option does not exist (any more)
 }
 let chartKind = view.chart === "pie" ? "pie" : "bar";
 const unitName = u => DATA.names[u] || u;
@@ -248,21 +261,25 @@ function withSessions(battles) {
 function filtered() {
   const mode = $("#f-mode").value, setup = $("#f-setup").value, from = $("#f-from").value,
         to = $("#f-to").value, sess = $("#f-session").value, result = $("#f-result").value;
-  return ALL.filter(b => (!mode || b.mode === mode) && (!setup || b.setup_key === setup)
+  return ALL.filter(b => (mode === "all" || b.mode === mode) && (!setup || b.setup_key === setup)
     && (!from || b.started_at.slice(0, 10) >= from) && (!to || b.started_at.slice(0, 10) <= to)
     && (!sess || b.session_start === sess) && (!result || b.result === result));
 }
 let ALL = [];
 
+// setups and sessions are listed only if they have battles of the selected mode
 function fillFilters() {
-  const sk = setupByKey();
-  $("#f-setup").innerHTML = '<option value="">' + t("filter_all") + '</option>' + DATA.setups.filter(s => s.battles)
-    .map(s => `<option value="${s.key}">${esc(setupLabel(s))} (${s.battles})</option>`).join("");
+  restoreFilter("mode");
+  const mode = $("#f-mode").value, bs = ALL.filter(b => mode === "all" || b.mode === mode), played = {}, sessions = {};
+  bs.forEach(b => {
+    played[b.setup_key] = (played[b.setup_key] || 0) + 1;
+    (sessions[b.session] ||= []).push(b);
+  });
+  $("#f-setup").innerHTML = '<option value="">' + t("filter_all") + '</option>' + DATA.setups.filter(s => played[s.key])
+    .map(s => `<option value="${s.key}">${esc(setupLabel(s))} (${played[s.key]})</option>`).join("");
   restoreFilter("setup");
-  const sessions = {};
-  ALL.forEach(b => { (sessions[b.session] ||= []).push(b); });
   $("#f-session").innerHTML = '<option value="">' + t("filter_all") + '</option>' + Object.entries(sessions).reverse()
-    .map(([, bs]) => `<option value="${bs[0].session_start}">${bs[0].started_at.slice(0, 16)} (${bs.length})</option>`).join("");
+    .map(([, bs]) => `<option value="${bs[0].session_start}">${bs[0].session_start.slice(0, 16)} (${bs.length})</option>`).join("");
   restoreFilter("session");
 }
 
@@ -418,8 +435,30 @@ function drawTiles(bs) {
   const n = bs.length, c = counts(bs);
   const avg = n ? (bs.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2) : "-";
   const tiles = [[n, "tile_battles"], [pct(c[0], n), "tile_top_br"], [pct(c[3], n), "tile_full_uptier"],
-                 [n ? "+" + avg : "-", "tile_avg_uptier"]];
-  $("#tiles").innerHTML = tiles.map(([v, l]) => `<div class="card tile"><div class="v">${v}</div><div class="l">${t(l)}</div></div>`).join("");
+                 [n ? "+" + avg : "-", "tile_avg_uptier"], [pct(won(bs), n), "tile_won", "tile_won_hint"]];
+  $("#tiles").innerHTML = tiles.map(([v, l, hint]) => `<div class="card tile"${hint ? ` title="${t(hint)}"` : ""}><div class="v">${v}</div><div class="l">${t(l)}</div></div>`).join("");
+}
+
+// ---- results by difference. Battles left early have no result and are often lost ones, so leaving them out would
+// inflate the win rate: shares are always of all battles ----
+const RESULTS = [["win", "--win"], ["loss", "--loss"], ["unknown", "--text-secondary"]];
+const won = bs => bs.filter(b => b.result === "win").length;
+function drawResults(bs) {
+  const el = $("#results");
+  if (!bs.length) { el.innerHTML = `<tbody><tr><td class="empty">${t("no_battles")}</td></tr></tbody>`; return; }
+  const row = (label, g) => {
+    const n = g.length, sum = k => g.reduce((a, b) => a + b[k], 0), by = RESULTS.map(([r]) => g.filter(b => b.result === r).length);
+    const bar = RESULTS.map(([, color], i) => by[i] ? `<span style="flex:${by[i]};background:var(${color})"></span>` : "").join("");
+    return `<tr><td>${label}</td><td class="num">${n}</td>` +
+      by.map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
+      `<td><div class="outcome" aria-hidden="true">${bar}</div></td>
+      <td class="num">${sum("my_deaths") ? (sum("my_kills") / sum("my_deaths")).toFixed(1) : "-"}</td></tr>`;
+  };
+  const steps = STEP_TEXT.map((s, i) => [`${swatch(i)}${esc(s)}`, bs.filter(b => stepIndex(b) === i)]).filter(([, g]) => g.length);
+  el.innerHTML = `<thead><tr><th>${t("battles_difference")}</th><th class="num">${t("setups_battles")}</th>
+    <th class="num">${t("results_won")}</th><th class="num">${t("results_lost")}</th><th class="num">${t("results_unknown")}</th>
+    <th></th><th class="num">${t("results_kd")}</th></tr></thead><tbody>` +
+    steps.map(([label, g]) => row(label, g)).join("") + row(`<b>${t("filter_all")}</b>`, bs) + "</tbody>";
 }
 
 // ---- columns shared by the tables that summarize groups of battles ----
@@ -540,7 +579,7 @@ $("#export").addEventListener("click", () => {
 
 function render() {
   const bs = filtered();
-  drawTiles(bs); drawDist(bs); drawSessions(bs); drawPlayers(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawBattles(bs);
+  drawTiles(bs); drawDist(bs); drawSessions(bs); drawResults(bs); drawPlayers(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawBattles(bs);
   drawStatus();
 }
 
@@ -602,11 +641,12 @@ async function pollForever() {
 
 FILTERS.forEach(f => {
   restoreFilter(f);
-  $("#f-" + f).addEventListener("change", e => { saveView({[f]: e.target.value}); render(); });
+  $("#f-" + f).addEventListener("change", e => { saveView({[f]: e.target.value}); if (f === "mode") fillFilters(); render(); });
 });
 $("#f-reset").addEventListener("click", () => {
   saveView(Object.fromEntries(FILTERS.map(f => [f, ""])));
   FILTERS.forEach(restoreFilter);
+  fillFilters();
   render();
 });
 $("#colors").value = scheme;

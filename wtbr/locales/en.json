@@ -34,9 +34,11 @@
   "mode_naval": "naval",
 
   "tile_battles": "battles",
-  "tile_top_br": "downtier 0.0",
+  "tile_top_br": "top BR 0.0",
   "tile_full_uptier": "full uptier +1.0",
   "tile_avg_uptier": "average uptier",
+  "tile_won": "won, at least",
+  "tile_won_hint": "Share of all battles. Battles you left early have no result, your team may have won some of them.",
 
   "battles_count": {
     "one": "{n} battle",
@@ -52,12 +54,19 @@
   "chart_bars": "Bars",
   "chart_pie": "Pie",
   "chart_battles": "battles",
-  "step_top_br": "0.0 (downtier)",
+  "step_top_br": "0.0 (top BR)",
   "step_full_uptier": "+1.0 (full uptier)",
 
   "sessions_title": "By session",
   "sessions_note": "last {n}, share of battles",
   "sessions_label": "BR difference by session",
+
+  "results_title": "Results by difference",
+  "results_note": "shares of all battles · no result: usually left early",
+  "results_won": "Won",
+  "results_lost": "Lost",
+  "results_unknown": "No result",
+  "results_kd": "Kills per death",
 
   "players_title": "Players by BR",
   "players_note": "both teams, including you",

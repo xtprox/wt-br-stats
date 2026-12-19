@@ -54,16 +54,16 @@ A message with a red border appears under the header when the last check had a p
 
 ## Filters
 
-Filters apply to everything below them: the tiles, both charts and all tables. They work together, so a battle has to match all of them.
+Filters apply to everything below them: the tiles, all charts and all tables. They work together, so a battle has to match all of them.
 
 | Filter | What it selects |
 |---|---|
-| Mode | `ground`, `air` or `naval`. The mode is determined by the vehicles in your setup: any ground vehicle makes it `ground`, aircraft only makes it `air` |
-| Setup | battles played with one setup. The number in brackets is how many battles it has in total, regardless of the other filters. The most played setups come first |
+| Mode | `ground`, `air` or `naval`. The mode is determined by the vehicles in your setup: any ground vehicle makes it `ground`, aircraft only makes it `air`. Until you pick one, it is the mode you have played most, because air and ground matchmaking differ too much to mix. Pick `all` to see everything together |
+| Setup | battles played with one setup. Only setups with battles in the selected mode are listed. The number in brackets is how many, regardless of the other filters. The most played setups come first |
 | Result | `win`, `loss`, or `no result` (usually battles you left before the end) |
 | From, To | battles by start date. Both dates are included |
-| Session | one session, listed by the start time of its first battle, newest first. The number in brackets is its battle count |
-| Reset | clears all filters. The chart type and the table sorting stay as they are |
+| Session | one session, listed by the start time of its first battle, newest first. Only sessions with battles in the selected mode are listed, the number in brackets is how many |
+| Reset | clears all filters and goes back to your most played mode. The chart type and the table sorting stay as they are |
 
 The browser remembers the filters too. If the numbers look too low, check whether a filter is still set.
 
@@ -72,9 +72,10 @@ The browser remembers the filters too. If the numbers look too low, check whethe
 | Tile | Meaning |
 |---|---|
 | battles | number of battles that match the filters |
-| downtier +0.0 | share of battles with a difference of `0.0`: you are top BR |
+| top BR 0.0 | share of battles with a difference of `0.0`: nobody is above you. This is not always a downtier, sometimes all players have the same BR |
 | full uptier +1.0 | share of battles with a difference of `+1.0` |
 | average uptier | average difference over all battles. `+0.00` means always top BR, `+1.00` means always a full uptier |
+| won, at least | share of wins in all battles, including those without a result. The real share can only be higher, see [Results by difference](#results-by-difference) |
 
 Percentages are rounded, so they may not add up to exactly 100%.
 
@@ -96,6 +97,19 @@ Shows how matchmaking changed from one session to the next. Each column is one s
 - Every column is 100% high. The colored parts are the shares of each difference within that session.
 - The first number under a column is how many battles the session had. Look at it before drawing conclusions: in a session of one battle, one color always fills the whole column.
 - Below it is the date of the session as month.day. With more than 12 sessions, only some of the dates are shown.
+
+### Results by difference
+
+Shows whether a higher battle BR costs you wins. One row per difference, and the last row is all battles together.
+
+| Column | Meaning |
+|---|---|
+| Won, Lost, No result | battles with each outcome and their share of all battles in the row. The bar shows the same shares |
+| Kills per death | all your kills divided by all your deaths. For battles you left early it covers only the time until you left |
+
+A replay has no result if you left the battle early. Those battles are often lost ones, so a win rate without them would be far too high. That is why the shares are always of all battles: the share of wins is the lowest possible value, and the wins and battles without a result together are the highest possible one.
+
+With few battles the shares jump a lot, so look at the number of battles before drawing conclusions. The Result filter applies here too, with it set the shares say nothing.
 
 ### Players by BR
 
