@@ -1,11 +1,12 @@
-"""Version of the Windows build."""
+"""Version of the app and of the Windows build."""
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
-import build_exe
+from wtbr import version
 
 from .test_db import DbTestCase
 
@@ -16,7 +17,7 @@ class VersionTest(DbTestCase):
                         "-c", "tag.gpgsign=false", *args], cwd=self.dir, check=True, capture_output=True)
 
     def version(self):
-        return build_exe.version(Path(self.dir))
+        return version.from_git(Path(self.dir))
 
     @unittest.skipUnless(shutil.which("git"), "needs git")
     def test_version_comes_from_the_tag(self):
@@ -39,3 +40,10 @@ class VersionTest(DbTestCase):
         Path(self.dir, ".git").mkdir()
         with mock.patch("subprocess.run", side_effect=FileNotFoundError):
             self.assertEqual(self.version(), "dev")
+
+    def test_exe_reads_the_version_from_its_file(self):
+        file = Path(self.dir, "version.txt")
+        with mock.patch.object(sys, "frozen", True, create=True), mock.patch.object(version, "FILE", file):
+            self.assertEqual(version.current(), "dev")
+            file.write_text("0.1.1")
+            self.assertEqual(version.current(), "0.1.1")

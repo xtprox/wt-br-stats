@@ -26,9 +26,9 @@ def locale_data(language):
     return {"lang": lang, "strings": strings}
 
 
-def render_page(template, language):
+def render_page(template, language, version):
     # "<" is escaped so that a translation cannot close the script tag
-    data = json.dumps({**locale_data(language), "available": i18n.available()}).replace("<", "\\u003c")
+    data = json.dumps({**locale_data(language), "available": i18n.available(), "version": version}).replace("<", "\\u003c")
     return template.replace(b"/*LOCALE*/null", data.encode("ascii"))
 
 
@@ -52,7 +52,7 @@ def host_allowed(header, bound_host):
         return False
 
 
-def make_handler(db, scanner, language, host):
+def make_handler(db, scanner, language, host, version):
     page = resources.files("wtbr").joinpath("static/index.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
@@ -83,7 +83,7 @@ def make_handler(db, scanner, language, host):
             path = urlparse(self.path).path
             if path in ("/", "/index.html"):
                 lang = pick_language(self.headers.get("Cookie"), language)
-                return self._send(200, render_page(page, lang), "text/html; charset=utf-8")
+                return self._send(200, render_page(page, lang, version), "text/html; charset=utf-8")
             if path == "/favicon.ico":
                 return self._send(204, b"", "image/x-icon")
             if path == "/api/data":
@@ -137,9 +137,9 @@ class Server(ThreadingHTTPServer):
             super().server_bind()
 
 
-def create(db, scanner, host, port, language=i18n.DEFAULT):
+def create(db, scanner, host, port, language=i18n.DEFAULT, version="dev"):
     """Bind the port; raises OSError if it is taken."""
-    return Server((host, port), make_handler(db, scanner, language, host))
+    return Server((host, port), make_handler(db, scanner, language, host, version))
 
 
 def serve(httpd):
