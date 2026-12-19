@@ -37,7 +37,6 @@
   "tile_top_br": "downtier +0.0",
   "tile_full_uptier": "full uptier +1.0",
   "tile_avg_uptier": "average uptier",
-  "tile_wins": "wins (where known)",
 
   "battles_count": {
     "one": "{n} battle",
@@ -65,7 +64,6 @@
   "setups_save_failed": "Not saved. Press Enter to try again.",
   "setups_battles": "Battles",
   "setups_avg_uptier": "Avg. uptier",
-  "setups_wins": "Wins",
   "setups_vehicles": "Vehicles",
 
   "maps_title": "Maps",

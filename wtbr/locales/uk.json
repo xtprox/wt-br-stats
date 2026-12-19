@@ -39,7 +39,6 @@
   "tile_top_br": "даунтір +0.0",
   "tile_full_uptier": "повний аптір +1.0",
   "tile_avg_uptier": "середній аптір",
-  "tile_wins": "перемог (де відомо)",
 
   "battles_count": {
     "one": "{n} бій",
@@ -69,7 +68,6 @@
   "setups_save_failed": "Не збережено. Натисни Enter, щоб спробувати ще раз.",
   "setups_battles": "Боїв",
   "setups_avg_uptier": "Сер. аптір",
-  "setups_wins": "Перемог",
   "setups_vehicles": "Техніка",
 
   "maps_title": "Карти",

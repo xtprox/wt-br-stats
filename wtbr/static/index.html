@@ -366,21 +366,20 @@ function drawSessions(bs) {
 }
 
 function drawTiles(bs) {
-  const n = bs.length, c = counts(bs), wins = bs.filter(b => b.result === "win").length,
-        known = bs.filter(b => b.result !== "unknown").length;
+  const n = bs.length, c = counts(bs);
   const avg = n ? (bs.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2) : "-";
   const tiles = [[n, "tile_battles"], [pct(c[0], n), "tile_top_br"], [pct(c[3], n), "tile_full_uptier"],
-                 [n ? "+" + avg : "-", "tile_avg_uptier"], [pct(wins, known), "tile_wins"]];
+                 [n ? "+" + avg : "-", "tile_avg_uptier"]];
   $("#tiles").innerHTML = tiles.map(([v, l]) => `<div class="card tile"><div class="v">${v}</div><div class="l">${t(l)}</div></div>`).join("");
 }
 
 // ---- columns shared by the tables that summarize groups of battles ----
 const groupHead = () => STEPS.map((s, i) => `<th class="num">${swatch(i)}${s}</th>`).join("") +
-  `<th class="num">${t("setups_avg_uptier")}</th><th class="num">${t("setups_wins")}</th>`;
+  `<th class="num">${t("setups_avg_uptier")}</th>`;
 function groupCells(g) {
-  const n = g.length, wins = g.filter(b => b.result === "win").length, known = g.filter(b => b.result !== "unknown").length;
+  const n = g.length;
   return counts(g).map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
-    `<td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td><td class="num">${pct(wins, known)}</td>`;
+    `<td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td>`;
 }
 // the most played first, then by name
 const byBattles = ([a, g], [b, h]) => h.length - g.length || a.localeCompare(b);
