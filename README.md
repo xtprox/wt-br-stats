@@ -84,7 +84,7 @@ All keys in `config.toml` are optional, see `config.example.toml`:
 | `log_file` | `wtbr.log` | log file |
 | `backup_dir` | next to the database | folder for daily database copies |
 | `backup_keep` | `7` | how many daily copies to keep, `0` turns them off |
-| `my_user_id` | replay author | your account ID |
+| `my_user_id` | replay author | your account ID, [lookup here](https://store.gaijin.net/user.php) |
 | `language` | `en` | default dashboard language, a file name from `wtbr/locales` without `.json` |
 | `names_language` | `english` | vehicle name language: `english`, `ukrainian`, `german`, `french`, `polish` |
 
