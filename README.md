@@ -11,6 +11,8 @@ Every few minutes the app checks the replays folder (`.wrpl`), extracts the setu
 
 The dashboard opens at http://localhost:8787/ : a distribution chart (bars or pie), distribution by session, a table of setups, and a table of battles with filters by mode, setup, dates and session. Every selector, chart and table column is explained in the [dashboard guide](docs/dashboard.md).
 
+![](docs/dashboard.png)
+
 There are no external dependencies, only the Python standard library.
 
 An open dashboard updates by itself within a few seconds of a new battle being saved, keeping the selected filters. New replays are looked for every `scan_interval_sec`.
