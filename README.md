@@ -96,7 +96,7 @@ The simplest way: a shortcut to `run.bat` in the startup folder (`Win+R` → `sh
 
 ## Configuration
 
-All keys in `config.toml` are optional, see `config.example.toml`. Write Windows paths in single quotes, for example `db_path = 'D:\Games\wtbr.sqlite'`: in double quotes a backslash has a special meaning.
+All keys in `config.toml` are optional, see `config.example.toml`. Write Windows paths in single quotes, for example `db_path = 'D:\Games\wtbr.sqlite'`: in double quotes a backslash has a special meaning. The app does not start with a value it cannot use and says which one it is. Unknown keys, such as misspelled ones, are ignored with a warning in the log.
 
 | Key | Default | |
 |---|---|---|

@@ -33,6 +33,23 @@ class ConfigTest(DbTestCase):
         self.assertEqual((cfg.port, cfg.log_file), (1234, str(config.ROOT / "x.log")))
         self.assertEqual((cfg.backup_dir, cfg.db_path), (str(config.ROOT / "copies"), self.path))
 
+    def test_unknown_keys_are_reported(self):
+        warnings = self.load("port = 1234\nscan_intervall_sec = 60\nzzz = 1\nwarnings = 'x'").warnings
+        self.assertEqual(len(warnings), 3)
+        self.assertIn("scan_intervall_sec is ignored, did you mean scan_interval_sec?", warnings[0])
+        self.assertTrue(warnings[1].endswith("unknown key zzz is ignored"))
+        self.assertEqual(self.load("port = 1234").warnings, [])
+
+    def test_unusable_values(self):
+        for text, message in (('port = "abc"', "port must be a whole number, not 'abc'"), ("port = 0", "from 1 to 65535"),
+                              ("port = 70000", "from 1 to 65535"), ("scan_interval_sec = 0", "at least 1"),
+                              ("scan_interval_sec = inf", "whole number"), ("backup_keep = true", "whole number"),
+                              ("host = ['a']", "host must be text")):
+            with self.subTest(text), self.assertRaisesRegex(config.ConfigError, message):
+                self.load(text)
+        cfg = self.load('port = "1234"\nmy_user_id = 42')       # the meaning is clear, so these are accepted
+        self.assertEqual((cfg.port, cfg.my_user_id), (1234, "42"))
+
     def test_copies_go_next_to_the_database(self):
         self.assertEqual(self.load("db_path = '%s'" % self.path).backup_dir, self.dir)
 
@@ -73,10 +90,10 @@ class ExeTest(DbTestCase):
 
 
 class CommandTest(DbTestCase):
-    def run_app(self, *args):
+    def run_app(self, *args, config=""):
         path = Path(self.dir, "config.toml")
-        path.write_text("db_path = '%s'\nlog_file = '%s'\nreplays_dir = '%s'\n"
-                        % (self.path, os.path.join(self.dir, "t.log"), self.dir), encoding="utf-8")
+        path.write_text("db_path = '%s'\nlog_file = '%s'\nreplays_dir = '%s'\n%s"
+                        % (self.path, os.path.join(self.dir, "t.log"), self.dir, config), encoding="utf-8")
         out, root = io.StringIO(), logging.getLogger()
         # no network, and the handlers of the test run stay as they are
         with mock.patch("wtbr.unitnames.fetch", return_value={"tank_a": "Tank A"}), \
@@ -94,6 +111,13 @@ class CommandTest(DbTestCase):
         self.sql("UPDATE files SET status = 'error'")
         self.assertEqual(self.run_app("scan"), (None, "new battles: 0"))
         self.assertEqual(self.run_app("rescan"), (None, "new battles: 1"))
+
+    def test_unknown_key_is_logged(self):
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.run_app("scan", config="prot = 1\n")
+        self.assertIn("did you mean port?", Path(self.dir, "t.log").read_text(encoding="utf-8"))
 
     def test_unusable_config(self):
         path = Path(self.dir, "bad.toml")

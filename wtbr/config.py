@@ -1,8 +1,9 @@
 """Configuration: config.toml next to the project, with sensible defaults."""
+import difflib
 import os
 import sys
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 
@@ -41,6 +42,28 @@ class Config:
     language: str = "en"            # dashboard language: wtbr/locales/<language>.json
     names_language: str = "english"
     log_file: str = str(ROOT / "wtbr.log")
+    warnings: list = field(default_factory=list)    # not a key: what load() ignored, logged at startup
+
+
+def _apply(cfg, path, data):
+    """Take the values of the known keys; the unknown ones become warnings."""
+    keys = [f.name for f in fields(cfg) if f.name != "warnings"]
+    for k, v in data.items():
+        if k not in keys:
+            close = difflib.get_close_matches(k, keys, 1)
+            cfg.warnings.append("%s: unknown key %s is ignored%s" % (path, k, ", did you mean %s?" % close[0] if close else ""))
+            continue
+        kind = type(getattr(cfg, k))
+        try:
+            if isinstance(v, (bool, list, dict)):
+                raise ValueError
+            setattr(cfg, k, kind(v))
+        except (ValueError, OverflowError):     # int("abc"), int(inf)
+            raise ConfigError("%s: %s must be %s, not %r" % (path, k, "a whole number" if kind is int else "text", v)) from None
+    if cfg.scan_interval_sec < 1:
+        raise ConfigError("%s: scan_interval_sec must be at least 1, not %d" % (path, cfg.scan_interval_sec))
+    if not 1 <= cfg.port <= 65535:
+        raise ConfigError("%s: port must be from 1 to 65535, not %d" % (path, cfg.port))
 
 
 def load(path=None):
@@ -52,9 +75,7 @@ def load(path=None):
                 data = tomllib.load(f)
             except ValueError as e:     # broken TOML or not UTF-8
                 raise ConfigError("%s: %s\n%s" % (path, e, PATH_HINT)) from e
-        for k, v in data.items():
-            if hasattr(cfg, k):
-                setattr(cfg, k, type(getattr(cfg, k))(v))
+        _apply(cfg, path, data)
     for attr in ("replays_dir", "db_path", "log_file", "backup_dir"):
         # "D:\temp" in double quotes is valid TOML, but \t in it is a tab
         if any(ord(c) < 32 for c in getattr(cfg, attr)):
