@@ -59,7 +59,7 @@ Filters apply to everything below them: the tiles, both charts and all tables. T
 |---|---|
 | Mode | `ground`, `air` or `naval`. The mode is determined by the vehicles in your setup: any ground vehicle makes it `ground`, aircraft only makes it `air` |
 | Setup | battles played with one setup. The number in brackets is how many battles it has in total, regardless of the other filters. The most played setups come first |
-| Result | `win`, `loss`, or `no result` (usually battles you left before the end). With `win` or `loss` selected, the win shares are always 100% or 0% |
+| Result | `win`, `loss`, or `no result` (usually battles you left before the end) |
 | From, To | battles by start date. Both dates are included |
 | Session | one session, listed by the start time of its first battle, newest first. The number in brackets is its battle count |
 | Reset | clears all filters. The chart type and the table sorting stay as they are |
@@ -74,7 +74,6 @@ The browser remembers the filters too. If the numbers look too low, check whethe
 | downtier +0.0 | share of battles with a difference of `0.0`: you are top BR |
 | full uptier +1.0 | share of battles with a difference of `+1.0` |
 | average uptier | average difference over all battles. `+0.00` means always top BR, `+1.00` means always a full uptier |
-| wins (where known) | share of wins among battles with a known result. Battles without a recorded result are left out, usually the ones you left before the end. If you mostly leave battles that are being lost, the real share is lower |
 
 Percentages are rounded, so they may not add up to exactly 100%.
 
@@ -108,7 +107,6 @@ One row per setup, the most played first. The numbers cover only the battles tha
 | Battles | number of battles with this setup |
 | 0.0, +0.3, +0.7, +1.0 | battles with each difference: the number and its share of this setup's battles |
 | Avg. uptier | average difference for this setup |
-| Wins | share of wins among this setup's battles with a known result |
 | Vehicles | all vehicles in the setup with their BR, highest first |
 
 ## Maps and Enemy nations tables
