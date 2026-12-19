@@ -10,14 +10,15 @@ from . import fake_replay as fake
 from .test_db import DbTestCase
 
 
-class ServerTest(DbTestCase):
+class ServerTestCase(DbTestCase):
     def setUp(self):
         super().setUp()
         self.db = dbmod.Database(self.path)
         replays = os.path.join(self.dir, "replays")
         os.mkdir(replays)
         fake.write(replays)
-        self.httpd = server.create(self.db, Scanner(self.db, replays), "127.0.0.1", 0, version="1.2.3")
+        self.scanner = Scanner(self.db, replays)
+        self.httpd = server.create(self.db, self.scanner, "127.0.0.1", 0, version="1.2.3")
         self.port = self.httpd.server_address[1]
         thread = threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.02})
         thread.start()
@@ -35,10 +36,15 @@ class ServerTest(DbTestCase):
         finally:
             c.close()
 
+
+class ServerTest(ServerTestCase):
     def test_scan_and_data(self):
         self.assertEqual(self.request("POST", "/api/scan"), (200, {"added": 1}))
         code, data = self.request("GET", "/api/data")
         self.assertEqual((code, len(data["battles"]), len(data["setups"])), (200, 1, 1))
+        counts = data["enemy_units"]["battles"][str(data["battles"][0]["id"])]
+        self.assertEqual({tuple(data["enemy_units"]["units"][int(i)]): n for i, n in counts.items()},
+                         {("germany", "tank_a"): 2, ("usa", "tank_a"): 1})
         self.assertEqual(self.request("GET", "/api/status")[1]["version"], data["version"])
 
     def test_page_language(self):

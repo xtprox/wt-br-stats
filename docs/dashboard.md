@@ -9,6 +9,7 @@ What every selector, chart and table column on the dashboard means. Names are gi
 - [Charts](#charts)
 - [Setups table](#setups-table)
 - [Maps and Enemy nations tables](#maps-and-enemy-nations-tables)
+- [Vehicles in enemy setups](#vehicles-in-enemy-setups)
 - [Battles table](#battles-table)
 
 ## Main terms
@@ -54,16 +55,16 @@ A message with a red border appears under the header when the last check had a p
 
 ## Filters
 
-Filters apply to everything below them: the tiles, both charts and all tables. They work together, so a battle has to match all of them.
+Filters apply to everything below them: the tiles, all charts and all tables. They work together, so a battle has to match all of them.
 
 | Filter | What it selects |
 |---|---|
-| Mode | `ground`, `air` or `naval`. The mode is determined by the vehicles in your setup: any ground vehicle makes it `ground`, aircraft only makes it `air` |
-| Setup | battles played with one setup. The number in brackets is how many battles it has in total, regardless of the other filters. The most played setups come first |
+| Mode | `ground`, `air` or `naval`. The mode is determined by the vehicles in your setup: any ground vehicle makes it `ground`, aircraft only makes it `air`. Until you pick one, it is the mode you have played most, because air and ground matchmaking differ too much to mix. Pick `all` to see everything together |
+| Setup | battles played with one setup. Only setups with battles in the selected mode are listed. The number in brackets is how many, regardless of the other filters. If the game changed the BR of a setup, the filter covers all its BRs and shows them as a range, for example `14.7-15.3`. The most played setups come first |
 | Result | `win`, `loss`, or `no result` (usually battles you left before the end) |
 | From, To | battles by start date. Both dates are included |
-| Session | one session, listed by the start time of its first battle, newest first. The number in brackets is its battle count |
-| Reset | clears all filters. The chart type and the table sorting stay as they are |
+| Session | one session, listed by the start time of its first battle, newest first. Only sessions with battles in the selected mode are listed, the number in brackets is how many |
+| Reset | clears all filters and goes back to your most played mode. The chart type and the table sorting stay as they are |
 
 The browser remembers the filters too. If the numbers look too low, check whether a filter is still set.
 
@@ -72,15 +73,18 @@ The browser remembers the filters too. If the numbers look too low, check whethe
 | Tile | Meaning |
 |---|---|
 | battles | number of battles that match the filters |
-| downtier +0.0 | share of battles with a difference of `0.0`: you are top BR |
+| top BR 0.0 | share of battles with a difference of `0.0`: nobody is above you. This is not always a downtier, sometimes all players have the same BR |
 | full uptier +1.0 | share of battles with a difference of `+1.0` |
 | average uptier | average difference over all battles. `+0.00` means always top BR, `+1.00` means always a full uptier |
+| won, at least | share of wins in all battles, including those without a result. The real share can only be higher, see [Results by difference](#results-by-difference) |
 
 Percentages are rounded, so they may not add up to exactly 100%.
 
 ## Charts
 
-Hover over any part of a chart to see the exact numbers.
+Hover over any part of a chart to see the exact numbers, or move through the parts with Tab. Esc hides the numbers.
+
+In the results, setups, maps and enemy nations tables, rows with fewer than 10 battles are gray: their shares say little.
 
 ### Distribution: how far the battle BR is above yours
 
@@ -97,9 +101,22 @@ Shows how matchmaking changed from one session to the next. Each column is one s
 - The first number under a column is how many battles the session had. Look at it before drawing conclusions: in a session of one battle, one color always fills the whole column.
 - Below it is the date of the session as month.day. With more than 12 sessions, only some of the dates are shown.
 
+### Results by difference
+
+Shows whether a higher battle BR costs you wins. One row per difference, and the last row is all battles together.
+
+| Column | Meaning |
+|---|---|
+| Won, Lost, No result | battles with each outcome and their share of all battles in the row. The bar shows the same shares |
+| Kills per death | all your kills divided by all your deaths. For battles you left early it covers only the time until you left |
+
+A replay has no result if you left the battle early. Those battles are often lost ones, so a win rate without them would be far too high. That is why the shares are always of all battles: the share of wins is the lowest possible value, and the wins and battles without a result together are the highest possible one.
+
+With few battles the shares jump a lot, so look at the number of battles before drawing conclusions. The Result filter applies here too, with it set the shares say nothing.
+
 ### Players by BR
 
-Shows how many players had each setup BR, in all battles that match the filters. Both teams are counted, including you. The colored bar is your BR. Hovering also shows the average number of players per battle.
+Shows how many players had each setup BR, in all battles that match the filters. Both teams are counted, including you. Your BR is green and the others are red, or light and dark blue with the blue colors. Hovering also shows the average number of players per battle.
 
 This tells a real downtier from a battle of equals. With a difference of `0.0` you are top BR either way, but the other players can be anywhere from your BR to 1.0 below it.
 
@@ -107,16 +124,16 @@ If your BR was not the same in all these battles, the rows show the difference f
 
 ## Setups table
 
-One row per setup, the most played first. The numbers cover only the battles that match the filters.
+One row per setup, the most played first. If the game changed the BR of a setup, it has a row for each BR you played it at. The numbers cover only the battles that match the filters.
 
 | Column | Meaning |
 |---|---|
 | Setup | nation and BR of the setup |
-| Name (editable) | your own name for the setup. Type it and press Enter or click elsewhere to save. It is then used in the Setup filter and the battles table. If it could not be saved, a message appears under the field, press Enter to try again. Clear the field to go back to the automatic name |
+| Name (editable) | your own name for the setup. Type it and press Enter or click elsewhere to save. It is then used in the Setup filter and the battles table, for all BRs of the setup. If it could not be saved, a message appears under the field, press Enter to try again. Clear the field to go back to the automatic name |
 | Battles | number of battles with this setup |
 | 0.0, +0.3, +0.7, +1.0 | battles with each difference: the number and its share of this setup's battles |
 | Avg. uptier | average difference for this setup |
-| Vehicles | all vehicles in the setup with their BR, highest first |
+| Vehicles | all vehicles in the setup with their BR, highest first. Rows with an older BR of the setup list the vehicles without BRs, only the latest ones are stored |
 
 ## Maps and Enemy nations tables
 
@@ -130,9 +147,21 @@ An enemy team usually mixes several nations, and a battle counts for each of the
 | Nation | a nation that had at least one player in the enemy team |
 | Avg. players | Enemy nations only: how many enemies played this nation on average, in the battles where it was present. A low number means it was usually only a small part of the team |
 
+## Vehicles in enemy setups
+
+The 50 vehicles that the enemy team had most often in the battles that match the filters. Aircraft in the setups of ground battles are counted too.
+
+The replay holds the whole setup of each player, not which vehicles they used. A vehicle in this table was available to the enemy, you may not have met it in battle.
+
+| Column | Meaning |
+|---|---|
+| Battles | battles where at least one enemy had the vehicle in the setup |
+| Share of battles | the same as a share of all battles that match the filters |
+| Avg. players | how many enemies had it on average, in the battles where it was present |
+
 ## Battles table
 
-One row per battle, newest first by default. Click a column header to sort by it, click again to reverse the order. Hover over a row to see the name of its replay file.
+One row per battle, newest first by default. Click a column header to sort by it, click again to reverse the order (or use Tab and Enter). Hover over a row to see the name of its replay file.
 
 | Column | Meaning |
 |---|---|

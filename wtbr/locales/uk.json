@@ -36,9 +36,11 @@
   "mode_naval": "флот",
 
   "tile_battles": "боїв",
-  "tile_top_br": "даунтір 0.0",
+  "tile_top_br": "топ БР 0.0",
   "tile_full_uptier": "повний аптір +1.0",
   "tile_avg_uptier": "середній аптір",
+  "tile_won": "перемог, щонайменше",
+  "tile_won_hint": "Частка всіх боїв. Бої з достроковим виходом не мають результату, деякі з них команда могла виграти.",
 
   "battles_count": {
     "one": "{n} бій",
@@ -46,6 +48,7 @@
     "many": "{n} боїв",
     "other": "{n} бою"
   },
+  "few_battles": "Менше ніж {n} боїв, замало для висновків",
   "no_battles": "Немає боїв для цього фільтра",
 
   "dist_title": "Розподіл: на скільки БР бою вищий за твій",
@@ -56,12 +59,19 @@
   "chart_bars": "Стовпці",
   "chart_pie": "Кругова",
   "chart_battles": "боїв",
-  "step_top_br": "0.0 (даунтір)",
+  "step_top_br": "0.0 (топ БР)",
   "step_full_uptier": "+1.0 (повний аптір)",
 
   "sessions_title": "По сесіях",
   "sessions_note": "останні {n}, частка боїв",
   "sessions_label": "Розподіл різниці БР по сесіях",
+
+  "results_title": "Результати за різницею БР",
+  "results_note": "частки всіх боїв · без результату: зазвичай достроковий вихід",
+  "results_won": "Перемог",
+  "results_lost": "Поразок",
+  "results_unknown": "Без результату",
+  "results_kd": "Знищено за смерть",
 
   "players_title": "Гравці за БР",
   "players_note": "обидві команди, разом із тобою",
@@ -88,6 +98,11 @@
   "enemies_note": "бій рахується для кожної нації в команді противника",
   "enemies_nation": "Нація",
   "enemies_players": "Сер. гравців",
+
+  "vehicles_title": "Техніка в сетапах противника",
+  "vehicles_note": "топ {n}, не вся вона виходила в бій",
+  "vehicles_vehicle": "Техніка",
+  "vehicles_share": "Частка боїв",
 
   "battles_title": "Бої",
   "battles_export": "Експорт CSV",

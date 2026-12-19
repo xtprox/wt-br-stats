@@ -1,0 +1,59 @@
+"""The dashboard in a real browser, without a window. Skipped if there is no Chrome, Edge or Chromium."""
+import os
+import re
+import shutil
+import subprocess
+import unittest
+from html import unescape
+
+from .test_server import ServerTestCase
+
+
+def find_browser():
+    for name in ("google-chrome", "chromium", "chromium-browser", "chrome", "msedge"):
+        if path := shutil.which(name):
+            return path
+    for folder in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+        for exe in (r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe"):
+            path = os.path.join(os.environ.get(folder, ""), exe)
+            if os.path.isfile(path):
+                return path
+    return None
+
+
+BROWSER = find_browser()
+
+
+# GitHub sets CI: there the test must fail instead of being skipped unnoticed
+@unittest.skipUnless(BROWSER or os.environ.get("CI"), "needs Chrome, Edge or Chromium")
+class DashboardTest(ServerTestCase):
+    def page(self):
+        """Text of the elements with an id, after the scripts have run."""
+        self.assertIsNotNone(BROWSER, "no browser found")
+        html = subprocess.run(
+            [BROWSER, "--headless=new", "--disable-gpu", "--no-first-run", "--user-data-dir=" + os.path.join(self.dir, "browser"),
+             "--virtual-time-budget=3000", "--dump-dom", "http://127.0.0.1:%d/" % self.port],
+            capture_output=True, timeout=60, check=True).stdout.decode("utf-8")
+        html = re.sub(r"<script.*?</script>", "", html, flags=re.S)
+
+        def text(element):
+            m = re.search(r'<(\w+)[^>]* id="%s".*?</\1>' % element, html, re.S)
+            self.assertIsNotNone(m, "no #%s in %r" % (element, html[:500]))
+            return " ".join(unescape(re.sub(r"<[^>]+>", " ", m[0])).split())
+        return text
+
+    def test_shows_a_battle(self):
+        self.scanner.scan_once()
+        text = self.page()
+        self.assertIn("connected", text("conn"))
+        self.assertIn("#2026.12.18 20.00.00.wrpl", text("status"))      # drawn last, so nothing before it failed
+        self.assertIn("+0.7 1 1 100% 0 0% 0 0% 2.5", text("results"))
+        self.assertIn("USSR 11.3", text("setups"))
+        self.assertIn("greece", text("maps"))
+        self.assertIn("tank_a Germany 1 100% 2.0", text("vehicles"))
+        self.assertRegex(text("battles"), r"greece ground USSR 11\.3 · tank_a 11\.3 11\.0-12\.0 \+0\.7 2 / 5 2 / 5 win 5 2$")
+
+    def test_without_battles(self):
+        text = self.page()
+        self.assertIn("connected", text("conn"))
+        self.assertIn("No battles", text("results"))

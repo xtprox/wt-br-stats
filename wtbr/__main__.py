@@ -48,6 +48,8 @@ def main(argv=None):
         handlers.append(logging.StreamHandler())
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, handlers=handlers,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    for text in cfg.warnings:
+        logging.warning(text)
 
     try:
         db = dbmod.Database(cfg.db_path)

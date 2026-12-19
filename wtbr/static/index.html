@@ -72,11 +72,16 @@ svg .val { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
 i.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-th { font-size: 12px; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); cursor: pointer; }
+th { font-size: 12px; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+th button { border: 0; padding: 0; background: none; color: inherit; font-weight: inherit; }
+[data-tip]:focus:not(:focus-visible) { outline: none; }
+[data-tip]:focus-visible { outline: 2px solid var(--accent); }
 td.num, th.num { text-align: right; }
 td.wrap { white-space: normal; min-width: 220px; }
 .scroll { max-height: 520px; overflow: auto; }
 .pill { display: inline-block; min-width: 42px; text-align: center; padding: 1px 6px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+tr.few td { color: var(--text-secondary); }
+.outcome { display: flex; gap: 2px; min-width: 120px; height: 12px; border-radius: 3px; overflow: hidden; }
 .win { color: var(--win); } .loss { color: var(--loss); }
 .alias { border: 0; border-bottom: 1px dashed var(--border); border-radius: 0; padding: 2px 0; width: 160px; background: transparent; }
 #conn { font-size: 12px; color: var(--win); white-space: nowrap; }
@@ -110,7 +115,7 @@ td.wrap { white-space: normal; min-width: 220px; }
 
   <section class="card filters" data-i18n-label="filters">
     <label><span data-i18n="filter_mode"></span>
-      <select id="f-mode"><option value="" data-i18n="filter_all"></option><option value="ground" data-i18n="mode_ground"></option><option value="air" data-i18n="mode_air"></option><option value="naval" data-i18n="mode_naval"></option></select>
+      <select id="f-mode"><option value="all" data-i18n="filter_all"></option><option value="ground" data-i18n="mode_ground"></option><option value="air" data-i18n="mode_air"></option><option value="naval" data-i18n="mode_naval"></option></select>
     </label>
     <label><span data-i18n="filter_setup"></span> <select id="f-setup"></select></label>
     <label><span data-i18n="battles_result"></span>
@@ -142,6 +147,11 @@ td.wrap { white-space: normal; min-width: 220px; }
   </section>
 
   <section class="card">
+    <div class="chart-head"><h2 data-i18n="results_title"></h2><span class="muted" data-i18n="results_note"></span></div>
+    <div class="scroll"><table id="results"></table></div>
+  </section>
+
+  <section class="card">
     <div class="chart-head"><h2 data-i18n="players_title"></h2><span class="muted" id="players-note"></span></div>
     <div id="players"></div>
   </section>
@@ -160,6 +170,11 @@ td.wrap { white-space: normal; min-width: 220px; }
       <div class="chart-head"><h2 data-i18n="enemies_title"></h2><span class="muted" data-i18n="enemies_note"></span></div>
       <div class="scroll"><table id="enemies"></table></div>
     </div>
+  </section>
+
+  <section class="card">
+    <div class="chart-head"><h2 data-i18n="vehicles_title"></h2><span class="muted" id="vehicles-note"></span></div>
+    <div class="scroll"><table id="vehicles"></table></div>
   </section>
 
   <section class="card">
@@ -206,7 +221,7 @@ if (!(scheme in STEP_INK)) scheme = "burn";
 document.documentElement.dataset.colors = scheme;
 const COLORS = () => [0,1,2,3].map(i => getComputedStyle(document.documentElement).getPropertyValue("--s" + i).trim());
 const countryName = c => trOr("country_" + c, c);
-let DATA = {battles: [], setups: [], names: {}, meta: {}};
+let DATA = {battles: [], setups: [], enemy_units: {units: [], battles: {}}, names: {}, meta: {}};
 const $ = s => document.querySelector(s);
 
 // ---- remembered view: filters, chart type and sorting, kept in this browser ----
@@ -217,20 +232,27 @@ function saveView(changes) {
   Object.assign(view, changes);
   localStorage.setItem("view", JSON.stringify(view));
 }
+// air and ground matchmaking differ too much for one number, so until a mode is picked it is the most played one
+function defaultMode() {
+  const n = {};
+  ALL.forEach(b => { n[b.mode] = (n[b.mode] || 0) + 1; });
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "all";
+}
 function restoreFilter(name) {
   const el = $("#f-" + name);
-  el.value = view[name] || "";
-  if (el.selectedIndex === -1) el.value = "";   // the saved option no longer exists
+  el.value = view[name] || (name === "mode" ? defaultMode() : "");
+  if (el.selectedIndex === -1) el.selectedIndex = 0;   // the saved option does not exist (any more)
 }
 let chartKind = view.chart === "pie" ? "pie" : "bar";
 const unitName = u => DATA.names[u] || u;
 const pct = (a, b) => b ? Math.round(a * 100 / b) + "%" : "-";
 const setupByKey = () => Object.fromEntries(DATA.setups.map(s => [s.key, s]));
-function setupLabel(s) {
+// the game can change the BR of a setup: s.br is the latest one, battles keep their own
+function setupLabel(s, br = s?.br.toFixed(1)) {
   if (!s) return "?";
   if (s.alias) return s.alias;
   const top = s.units.slice(0, 3).map(u => unitName(u.unit)).join(", ");
-  return `${countryName(s.country)} ${s.br.toFixed(1)} · ${top}${s.units.length > 3 ? "…" : ""}`;
+  return `${countryName(s.country)} ${br} · ${top}${s.units.length > 3 ? "…" : ""}`;
 }
 function stepIndex(b) { return Math.max(0, Math.min(3, b.delta_steps)); }
 
@@ -248,21 +270,26 @@ function withSessions(battles) {
 function filtered() {
   const mode = $("#f-mode").value, setup = $("#f-setup").value, from = $("#f-from").value,
         to = $("#f-to").value, sess = $("#f-session").value, result = $("#f-result").value;
-  return ALL.filter(b => (!mode || b.mode === mode) && (!setup || b.setup_key === setup)
+  return ALL.filter(b => (mode === "all" || b.mode === mode) && (!setup || b.setup_key === setup)
     && (!from || b.started_at.slice(0, 10) >= from) && (!to || b.started_at.slice(0, 10) <= to)
     && (!sess || b.session_start === sess) && (!result || b.result === result));
 }
 let ALL = [];
 
+// setups and sessions are listed only if they have battles of the selected mode
 function fillFilters() {
-  const sk = setupByKey();
-  $("#f-setup").innerHTML = '<option value="">' + t("filter_all") + '</option>' + DATA.setups.filter(s => s.battles)
-    .map(s => `<option value="${s.key}">${esc(setupLabel(s))} (${s.battles})</option>`).join("");
+  restoreFilter("mode");
+  const mode = $("#f-mode").value, bs = ALL.filter(b => mode === "all" || b.mode === mode), played = {}, sessions = {};
+  bs.forEach(b => {
+    (played[b.setup_key] ||= []).push(b.my_br);
+    (sessions[b.session] ||= []).push(b);
+  });
+  const brRange = brs => [...new Set([Math.min(...brs), Math.max(...brs)])].map(br => br.toFixed(1)).join("-");
+  $("#f-setup").innerHTML = '<option value="">' + t("filter_all") + '</option>' + DATA.setups.filter(s => played[s.key])
+    .map(s => `<option value="${s.key}">${esc(setupLabel(s, brRange(played[s.key])))} (${played[s.key].length})</option>`).join("");
   restoreFilter("setup");
-  const sessions = {};
-  ALL.forEach(b => { (sessions[b.session] ||= []).push(b); });
   $("#f-session").innerHTML = '<option value="">' + t("filter_all") + '</option>' + Object.entries(sessions).reverse()
-    .map(([, bs]) => `<option value="${bs[0].session_start}">${bs[0].started_at.slice(0, 16)} (${bs.length})</option>`).join("");
+    .map(([, bs]) => `<option value="${bs[0].session_start}">${bs[0].session_start.slice(0, 16)} (${bs.length})</option>`).join("");
   restoreFilter("session");
 }
 
@@ -284,6 +311,23 @@ function bindTips(root) {
     el.addEventListener("mouseleave", hideTip);
   });
 }
+// charts only: in the battles table it would add a Tab stop for every row
+function bindChartTips(root) {
+  bindTips(root);
+  root.querySelector("svg").setAttribute("role", "group");   // "img" would hide the marks from screen readers
+  root.querySelectorAll("[data-tip]").forEach(el => {
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", new DOMParser().parseFromString(el.dataset.tip.replaceAll("<br>", ", "), "text/html").body.textContent);
+    el.addEventListener("focus", () => {
+      if (!el.matches(":focus-visible")) return;      // a click, the mouse already shows the tooltip
+      const r = el.getBoundingClientRect();
+      showTip({clientX: r.left + r.width / 2, clientY: r.top + r.height / 2}, el.dataset.tip);
+    });
+    el.addEventListener("blur", hideTip);
+  });
+}
+addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
 
 // ---- charts ----
 function counts(bs) { const c = [0,0,0,0]; bs.forEach(b => c[stepIndex(b)]++); return c; }
@@ -342,7 +386,7 @@ function drawDist(bs) {
     });
     el.innerHTML = s + "</svg>";
   }
-  bindTips(el);
+  bindChartTips(el);
 }
 
 function drawSessions(bs) {
@@ -378,7 +422,7 @@ function drawSessions(bs) {
   });
   s += `<text x="${pl - 6}" y="${pt + ih + 14}" text-anchor="end">${t("chart_battles")}</text></svg>`;
   el.innerHTML = s;
-  bindTips(el);
+  bindChartTips(el);
   $("#legend").innerHTML = STEP_TEXT.map((s, i) => `<span>${swatch(i)}${esc(s)}</span>`).join("");
 }
 
@@ -387,6 +431,7 @@ const brSteps = (br, mine) => Math.round((br - mine) * 3);   // BRs are rounded,
 const stepLabel = i => (i > 0 ? "+" : i < 0 ? "-" : "") + (Math.abs(i) / 3).toFixed(1);
 const brList = b => Object.entries(b.player_brs).sort(([x], [y]) => y - x);
 
+// two colors of the selected scheme: the first for your BR, the last for all the others
 function drawPlayers(bs) {
   const el = $("#players"), sameBr = bs.every(b => b.my_br === bs[0].my_br), by = {};
   $("#players-note").textContent = bs.length ? tr(sameBr ? "players_note" : "players_note_diff") : "";
@@ -406,20 +451,42 @@ function drawPlayers(bs) {
     s += `<g class="hitgroup" data-tip="${esc(html)}"><rect class="hit" y="${y}" width="100%" height="${H}"/>
       <text class="${mine ? "val" : ""}" x="0" y="${mid}" style="font-size:12px">${label}</text>
       <rect x="${left}" y="${y + 6}" height="${H - 12}" rx="3" fill="var(--grid)" style="${width(1)}"/>
-      <rect class="mark" x="${left}" y="${y + 6}" height="${H - 12}" rx="3" fill="${mine ? "var(--accent)" : "var(--text-secondary)"}" style="${width(n / total)}"/>
+      <rect class="mark" x="${left}" y="${y + 6}" height="${H - 12}" rx="3" fill="${mine ? "var(--s0)" : "var(--s3)"}" style="${width(n / total)}"/>
       <text class="val" x="100%" dx="-58" y="${mid}" text-anchor="end">${n}</text>
       <text x="100%" y="${mid}" text-anchor="end" style="font-size:12px">${share}</text></g>`;
   });
   el.innerHTML = s + "</svg>";
-  bindTips(el);
+  bindChartTips(el);
 }
 
 function drawTiles(bs) {
   const n = bs.length, c = counts(bs);
   const avg = n ? (bs.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2) : "-";
   const tiles = [[n, "tile_battles"], [pct(c[0], n), "tile_top_br"], [pct(c[3], n), "tile_full_uptier"],
-                 [n ? "+" + avg : "-", "tile_avg_uptier"]];
-  $("#tiles").innerHTML = tiles.map(([v, l]) => `<div class="card tile"><div class="v">${v}</div><div class="l">${t(l)}</div></div>`).join("");
+                 [n ? "+" + avg : "-", "tile_avg_uptier"], [pct(won(bs), n), "tile_won", "tile_won_hint"]];
+  $("#tiles").innerHTML = tiles.map(([v, l, hint]) => `<div class="card tile"${hint ? ` title="${t(hint)}"` : ""}><div class="v">${v}</div><div class="l">${t(l)}</div></div>`).join("");
+}
+
+// ---- results by difference. Battles left early have no result and are often lost ones, so leaving them out would
+// inflate the win rate: shares are always of all battles ----
+const RESULTS = [["win", "--win"], ["loss", "--loss"], ["unknown", "--text-secondary"]];
+const won = bs => bs.filter(b => b.result === "win").length;
+function drawResults(bs) {
+  const el = $("#results");
+  if (!bs.length) { el.innerHTML = `<tbody><tr><td class="empty">${t("no_battles")}</td></tr></tbody>`; return; }
+  const row = (label, g) => {
+    const n = g.length, sum = k => g.reduce((a, b) => a + b[k], 0), by = RESULTS.map(([r]) => g.filter(b => b.result === r).length);
+    const bar = RESULTS.map(([, color], i) => by[i] ? `<span style="flex:${by[i]};background:var(${color})"></span>` : "").join("");
+    return `<tr${rowAttrs(g)}><td>${label}</td><td class="num">${n}</td>` +
+      by.map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
+      `<td><div class="outcome" aria-hidden="true">${bar}</div></td>
+      <td class="num">${sum("my_deaths") ? (sum("my_kills") / sum("my_deaths")).toFixed(1) : "-"}</td></tr>`;
+  };
+  const steps = STEP_TEXT.map((s, i) => [`${swatch(i)}${esc(s)}`, bs.filter(b => stepIndex(b) === i)]).filter(([, g]) => g.length);
+  el.innerHTML = `<thead><tr><th>${t("battles_difference")}</th><th class="num">${t("setups_battles")}</th>
+    <th class="num">${t("results_won")}</th><th class="num">${t("results_lost")}</th><th class="num">${t("results_unknown")}</th>
+    <th></th><th class="num">${t("results_kd")}</th></tr></thead><tbody>` +
+    steps.map(([label, g]) => row(label, g)).join("") + row(`<b>${t("filter_all")}</b>`, bs) + "</tbody>";
 }
 
 // ---- columns shared by the tables that summarize groups of battles ----
@@ -430,6 +497,9 @@ function groupCells(g) {
   return counts(g).map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
     `<td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td>`;
 }
+// shares of so few battles say little, such rows are muted
+const FEW_BATTLES = 10;
+const rowAttrs = g => g.length < FEW_BATTLES ? ` class="few" title="${t("few_battles", {n: FEW_BATTLES})}"` : "";
 // the most played first, then by name
 const byBattles = ([a, g], [b, h]) => h.length - g.length || a.localeCompare(b);
 
@@ -438,7 +508,7 @@ function drawMaps(bs) {
   const by = {};
   bs.forEach(b => { (by[mapName(b)] ||= []).push(b); });
   $("#maps").innerHTML = `<thead><tr><th>${t("battles_map")}</th><th class="num">${t("setups_battles")}</th>${groupHead()}</tr></thead><tbody>` +
-    Object.entries(by).sort(byBattles).map(([map, g]) => `<tr><td>${esc(map)}</td><td class="num">${g.length}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
+    Object.entries(by).sort(byBattles).map(([map, g]) => `<tr${rowAttrs(g)}><td>${esc(map)}</td><td class="num">${g.length}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
 }
 
 // an enemy team mixes several nations, so one battle counts for each of them
@@ -446,21 +516,40 @@ function drawEnemies(bs) {
   const by = {};
   bs.forEach(b => Object.keys(b.enemies).forEach(c => { (by[c] ||= []).push(b); }));
   $("#enemies").innerHTML = `<thead><tr><th>${t("enemies_nation")}</th><th class="num">${t("setups_battles")}</th><th class="num">${t("enemies_players")}</th>${groupHead()}</tr></thead><tbody>` +
-    Object.entries(by).sort(byBattles).map(([c, g]) => `<tr><td>${esc(countryName(c) || "?")}</td><td class="num">${g.length}</td>
+    Object.entries(by).sort(byBattles).map(([c, g]) => `<tr${rowAttrs(g)}><td>${esc(countryName(c) || "?")}</td><td class="num">${g.length}</td>
       <td class="num">${(g.reduce((a, b) => a + b.enemies[c], 0) / g.length).toFixed(1)}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
 }
 
+// the replay holds whole setups, not which vehicles were used
+const MAX_VEHICLES = 50;
+function drawVehicles(bs) {
+  const {units, battles} = DATA.enemy_units, by = {};
+  bs.forEach(b => Object.entries(battles[b.id] || {}).forEach(([i, n]) => {
+    const row = by[i] ||= {unit: units[i], battles: 0, players: 0};
+    row.battles++;
+    row.players += n;
+  }));
+  const rows = Object.values(by).sort((a, b) => b.battles - a.battles || b.players - a.players).slice(0, MAX_VEHICLES);
+  $("#vehicles-note").textContent = rows.length ? tr("vehicles_note", {n: MAX_VEHICLES}) : "";
+  $("#vehicles").innerHTML = `<thead><tr><th>${t("vehicles_vehicle")}</th><th>${t("enemies_nation")}</th>
+    <th class="num">${t("setups_battles")}</th><th class="num">${t("vehicles_share")}</th><th class="num">${t("enemies_players")}</th></tr></thead><tbody>` +
+    rows.map(({unit: [country, unit], battles, players}) => `<tr><td>${esc(unitName(unit))}</td><td>${esc(countryName(country) || "?")}</td>
+      <td class="num">${battles}</td><td class="num">${pct(battles, bs.length)}</td><td class="num">${(players / battles).toFixed(1)}</td></tr>`).join("") + "</tbody>";
+}
+
+// one row for each BR a setup was played at
 function drawSetups(bs) {
   const sk = setupByKey(), by = {};
-  bs.forEach(b => { (by[b.setup_key] ||= []).push(b); });
-  const rows = Object.entries(by).sort((a, b) => b[1].length - a[1].length);
+  bs.forEach(b => { (by[b.setup_key + b.my_br] ||= []).push(b); });
+  const rows = Object.values(by).sort((a, b) => b.length - a.length);
   let h = `<thead><tr><th>${t("setups_setup")}</th><th>${t("setups_name")}</th><th class="num">${t("setups_battles")}</th>${groupHead()}<th>${t("setups_vehicles")}</th></tr></thead><tbody>`;
-  rows.forEach(([key, g]) => {
-    const s = sk[key];
-    h += `<tr><td>${esc(countryName(s?.country))} ${s ? s.br.toFixed(1) : ""}</td>
-      <td><input class="alias" data-key="${key}" value="${esc(s?.alias || "")}" placeholder="${esc(setupLabel({...s, alias: null}))}"><div class="loss" role="alert"></div></td>
+  rows.forEach(g => {
+    // the BRs of the vehicles are known only for the latest BR of the setup
+    const key = g[0].setup_key, s = sk[key], br = g[0].my_br.toFixed(1), latest = g[0].my_br === s?.br;
+    h += `<tr${rowAttrs(g)}><td>${esc(countryName(s?.country))} ${br}</td>
+      <td><input class="alias" data-key="${key}" value="${esc(s?.alias || "")}" placeholder="${esc(setupLabel({...s, alias: null}, br))}"><div class="loss" role="alert"></div></td>
       <td class="num">${g.length}</td>${groupCells(g)}
-      <td class="wrap muted">${s ? s.units.map(u => `${esc(unitName(u.unit))} (${u.br.toFixed(1)})`).join(", ") : ""}</td></tr>`;
+      <td class="wrap muted">${s ? s.units.map(u => esc(unitName(u.unit)) + (latest ? ` (${u.br.toFixed(1)})` : "")).join(", ") : ""}</td></tr>`;
   });
   $("#setups").innerHTML = h + "</tbody>";
   document.querySelectorAll(".alias").forEach(inp => {
@@ -486,7 +575,7 @@ async function saveAlias(inp, error) {
 let sortCol = view.sortCol || "started_at", sortDir = view.sortDir || -1;
 function sortedBattles(bs) {
   // setups sort by the label shown in the table, not by the internal key
-  const sk = setupByKey(), sortValue = b => sortCol === "setup_key" ? setupLabel(sk[b.setup_key]).toLocaleLowerCase() : b[sortCol];
+  const sk = setupByKey(), sortValue = b => sortCol === "setup_key" ? setupLabel(sk[b.setup_key], b.my_br.toFixed(1)).toLocaleLowerCase() : b[sortCol];
   return bs.map(b => [sortValue(b), b]).sort(([a], [b]) => (a > b ? 1 : a < b ? -1 : 0) * sortDir).map(([, b]) => b);
 }
 const brTip = b => brList(b).map(([br, n]) => brSteps(br, b.my_br) === 0 ? `<b>${t("players_mine", {br})}: ${n}</b>` : `${br}: ${n}`).join("<br>");
@@ -497,11 +586,11 @@ function drawBattles(bs) {
     ["my_br", "battles_my_br", 1], ["battle_br", "battles_battle_br", 1], ["delta_steps", "battles_difference", 1],
     ["players_above", "battles_players_above", 1], ["players_top", "battles_players_top", 1], ["result", "battles_result"], ["my_kills", "battles_kills", 1], ["my_deaths", "battles_deaths", 1]];
   const rows = sortedBattles(bs);
-  let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th data-k="${k}" class="${num ? "num" : ""}">${t(title)}${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr></thead><tbody>";
+  let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th class="${num ? "num" : ""}"${sortCol === k ? ` aria-sort="${sortDir > 0 ? "ascending" : "descending"}"` : ""}><button data-k="${k}">${t(title)}<span aria-hidden="true">${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</span></button></th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(b => {
     const i = stepIndex(b);
     h += `<tr title="${esc(b.file)}"><td>${b.started_at.slice(0, 16)}</td><td>${esc(mapName(b))}</td>
-      <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td>${esc(setupLabel(sk[b.setup_key]))}</td>
+      <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td>${esc(setupLabel(sk[b.setup_key], b.my_br.toFixed(1)))}</td>
       <td class="num">${b.my_br.toFixed(1)}</td><td class="num">${b.battle_min_br.toFixed(1)}-${b.battle_br.toFixed(1)}</td>
       <td class="num"><span class="pill" style="background:${col[i]};color:${STEP_INK[scheme][i]}">${b.delta}</span></td>
       <td class="num">${b.players_above} / ${b.players_count}</td><td class="num" title="" data-tip="${esc(brTip(b))}">${b.players_top} / ${b.players_count}</td>
@@ -509,8 +598,9 @@ function drawBattles(bs) {
   });
   $("#battles").innerHTML = h + "</tbody>";
   bindTips($("#battles"));   // the empty title of these cells hides the file name of the row
-  $("#battles").querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
-    const k = th.dataset.k; sortDir = sortCol === k ? -sortDir : -1; sortCol = k; saveView({sortCol, sortDir}); drawBattles(filtered());
+  $("#battles").querySelectorAll("th button").forEach(button => button.addEventListener("click", () => {
+    const k = button.dataset.k; sortDir = sortCol === k ? -sortDir : -1; sortCol = k; saveView({sortCol, sortDir}); drawBattles(filtered());
+    $(`#battles [data-k="${k}"]`).focus();   // the header was drawn again
   }));
 }
 
@@ -540,7 +630,7 @@ $("#export").addEventListener("click", () => {
 
 function render() {
   const bs = filtered();
-  drawTiles(bs); drawDist(bs); drawSessions(bs); drawPlayers(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawBattles(bs);
+  drawTiles(bs); drawDist(bs); drawSessions(bs); drawResults(bs); drawPlayers(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawVehicles(bs); drawBattles(bs);
   drawStatus();
 }
 
@@ -602,11 +692,12 @@ async function pollForever() {
 
 FILTERS.forEach(f => {
   restoreFilter(f);
-  $("#f-" + f).addEventListener("change", e => { saveView({[f]: e.target.value}); render(); });
+  $("#f-" + f).addEventListener("change", e => { saveView({[f]: e.target.value}); if (f === "mode") fillFilters(); render(); });
 });
 $("#f-reset").addEventListener("click", () => {
   saveView(Object.fromEntries(FILTERS.map(f => [f, ""])));
   FILTERS.forEach(restoreFilter);
+  fillFilters();
   render();
 });
 $("#colors").value = scheme;

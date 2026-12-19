@@ -220,9 +220,11 @@ class Database:
         """Returns the old name of the replay if this battle was already saved under another one."""
         key = setup_key(b["country"], b["mode"], b["units"])
         with self._lock, self.connect() as c:
+            # the BRs of a setup are the ones of its newest battle, also when an older replay is read later
             c.execute("INSERT INTO setups(key, country, mode, br, units) VALUES (?,?,?,?,?) "
-                      "ON CONFLICT(key) DO UPDATE SET br=excluded.br, units=excluded.units",
-                      (key, b["country"], b["mode"], b["my_br"], json.dumps(b["units"])))
+                      "ON CONFLICT(key) DO UPDATE SET br=excluded.br, units=excluded.units "
+                      "WHERE NOT EXISTS (SELECT 1 FROM battles WHERE setup_key = excluded.key AND started_at > ?)",
+                      (key, b["country"], b["mode"], b["my_br"], json.dumps(b["units"]), b["started_at"]))
             c.execute("DELETE FROM battles WHERE file = ?", (b["file"],))
             old_name = self._delete_copies(c, b["file"], b["start_time"], b["my_user_id"])
             cols = ["file", "started_at", "level", "mission", "mode", "result", "time_played", "my_user_id",
@@ -265,6 +267,21 @@ class Database:
                 "SELECT id, file, started_at, level, mission, mode, result, time_played, country, setup_key, my_br, "
                 "battle_br, battle_min_br, delta_steps, delta, players_count, players_above, players_top, my_kills, "
                 "my_deaths, my_score FROM battles ORDER BY started_at")]
+
+    def enemy_units(self):
+        """Vehicles in the setups of the enemy team.
+
+        "units" is a list of [nation, vehicle], "battles" maps a battle to {index in that list: players who had it}.
+        """
+        index, battles = {}, {}
+        with self.connect() as c:
+            for r in c.execute("SELECT p.battle_id, p.country, p.units FROM players me "
+                               "JOIN players p ON p.battle_id = me.battle_id AND p.team <> me.team WHERE me.is_me"):
+                counts = battles.setdefault(r["battle_id"], {})
+                for unit in set(json.loads(r["units"])):
+                    i = index.setdefault((r["country"], unit), len(index))
+                    counts[i] = counts.get(i, 0) + 1
+        return {"units": list(index), "battles": battles}
 
     def setups(self):
         with self.connect() as c:

@@ -125,7 +125,8 @@ class ScannerTest(ReplaysTestCase):
             path = self.write(name, start=start + i)
         self.scanner.scan_once()
         os.remove(path)
-        self.write("copy of a.wrpl", start=start)
+        mtime = self.db.file_state("copy of a.wrpl")["mtime"]
+        os.utime(self.write("copy of a.wrpl", start=start), (mtime, mtime))     # unchanged for the scanner
         self.sql("UPDATE battles SET start_time = NULL, started_at = '2020-01-01 00:00:00'")
         self.sql("UPDATE files SET size = (SELECT size FROM files WHERE name = 'a.wrpl')")
         version = self.db.version()
