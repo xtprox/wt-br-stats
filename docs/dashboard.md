@@ -83,7 +83,7 @@ Hover over any part of a chart to see the exact numbers.
 
 ### Distribution: how far the battle BR is above yours
 
-Shows how often you get each of the four differences. The **Bars** and **Pie** buttons switch between two views of the same data:
+Shows how often you get each of the four differences. Hovering also shows how many players had the top BR in those battles on average. The **Bars** and **Pie** buttons switch between two views of the same data:
 
 - **Bars**: one bar per difference. The height is the number of battles, and the label above gives the number and the share.
 - **Pie**: one slice per difference. The total number of battles is in the center, the numbers and shares are on the right.
@@ -135,18 +135,21 @@ One row per battle, newest first by default. Click a column header to sort by it
 | Battle BR | the lowest and the highest setup BR among all players, for example `10.3-11.3`. Sorting uses the highest |
 | Difference | the highest battle BR minus your BR |
 | Players above | how many players had a higher setup BR than you, out of all players in the battle |
+| Top BR players | how many players had the highest setup BR, out of all players in the battle |
 | Result | `win`, `loss`, or `-` if the replay has no result, usually because you left before the end |
 | Kills | your air, ground and naval kills together |
 | Deaths | your deaths |
 
 ### Export CSV
 
-The button above the table saves the battles you see, with the current filters and sorting, to a `.csv` file. It has more columns than the table: the session, mission, all vehicles of the setup, the number of players with the top BR, score, time played in seconds and the replay file name. Column names and values are always in English, except for your own setup names and the vehicle names.
+The button above the table saves the battles you see, with the current filters and sorting, to a `.csv` file. It has more columns than the table: the session, mission, all vehicles of the setup, score, time played in seconds and the replay file name. Column names and values are always in English, except for your own setup names and the vehicle names.
 
 The file uses commas between columns and a dot in decimal numbers. If Excel puts everything in one column or turns BR values into dates, import the file with Data > From Text/CSV and choose the comma as the delimiter and an English locale.
 
-### Reading "Players above"
+### Reading "Players above" and "Top BR players"
 
 `12 / 32` means that 12 of the 32 players in the battle had a higher setup BR than you. Both teams are counted, so the 12 can include your teammates, and the 32 includes you. `0 / 32` means you were top BR.
 
 This shows how heavy an uptier was. With the same difference of `+1.0`, `3 / 32` means only a few players were above you, while `25 / 32` means most of the battle was.
+
+"Top BR players" counts only those at the very top. If 20 players were above you in a `+1.0` battle but only 3 had the top BR, the other 17 were at most `+0.7` above you. With a difference of `+0.3` both numbers are the same. With `0.0` you are one of the top BR players yourself, so a low number means few others shared the top with you.
