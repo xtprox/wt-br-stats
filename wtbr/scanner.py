@@ -6,20 +6,26 @@ import threading
 import time
 from datetime import datetime
 
-from . import replay
+from . import replay, unitnames
 
 log = logging.getLogger(__name__)
 GIVE_UP_AFTER_SEC = 6 * 3600   # a replay without results this old is not going to get them
+# Pauses between downloads of vehicle names: the datamine may not have a new vehicle yet, or never get it
+NAMES_PAUSE_SEC = 24 * 3600
+NAMES_RETRY_SEC = 3600          # after a failed download
 
 
 class Scanner:
-    def __init__(self, db, replays_dir, my_user_id=None, interval=150, backup_dir=None, backup_keep=0):
+    def __init__(self, db, replays_dir, my_user_id=None, interval=150, backup_dir=None, backup_keep=0,
+                 names_language=None):
         self.db = db
         self.replays_dir = replays_dir
         self.my_user_id = my_user_id
         self.interval = interval
         self.backup_dir = backup_dir
         self.backup_keep = backup_keep
+        self.names_language = names_language    # None = never download vehicle names
+        self._names_failed = None               # time of the last failed download
         self._lock = threading.Lock()
 
     def scan_once(self, retry_failed=False):
@@ -76,6 +82,23 @@ class Scanner:
             self._backup()
             return added
 
+    def update_names(self):
+        """Download vehicle names if the user's setups have a vehicle without one."""
+        if not self.names_language:
+            return
+        unnamed = self.db.unnamed_units()
+        if not unnamed:
+            return
+        now = time.time()
+        last = float(self.db.meta().get("names_updated") or 0)
+        # "0 <=": a clock that was set back does not block the download
+        if self.db.unit_names() and 0 <= now - last < NAMES_PAUSE_SEC:
+            return
+        if self._names_failed is not None and 0 <= now - self._names_failed < NAMES_RETRY_SEC:
+            return
+        log.info("vehicles without a name: %s", ", ".join(sorted(unnamed)))
+        self._names_failed = None if unitnames.refresh(self.db, self.names_language) else now
+
     def _backup(self):
         if self.backup_keep < 1:
             return
@@ -101,6 +124,7 @@ class Scanner:
         while True:
             try:
                 self.scan_once()
+                self.update_names()
             except Exception:
                 log.exception("scan failed")
             time.sleep(self.interval)
