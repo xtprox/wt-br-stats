@@ -89,7 +89,7 @@ def make_handler(db, scanner, language, host, version):
             if path == "/api/data":
                 # version goes first: a battle saved in between then triggers one more refresh
                 return self._send(200, {"version": db.version(), "battles": db.battles(), "setups": db.setups(),
-                                        "names": db.unit_names(), "meta": db.meta()})
+                                        "enemy_units": db.enemy_units(), "names": db.unit_names(), "meta": db.meta()})
             if path == "/api/status":
                 return self._send(200, {"version": db.version(), "meta": db.meta()})
             if path.startswith("/api/locales/"):

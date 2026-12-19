@@ -173,6 +173,11 @@ tr.few td { color: var(--text-secondary); }
   </section>
 
   <section class="card">
+    <div class="chart-head"><h2 data-i18n="vehicles_title"></h2><span class="muted" id="vehicles-note"></span></div>
+    <div class="scroll"><table id="vehicles"></table></div>
+  </section>
+
+  <section class="card">
     <div class="chart-head"><h2 data-i18n="battles_title"></h2><button id="export" data-i18n="battles_export"></button></div>
     <div class="scroll"><table id="battles"></table></div>
   </section>
@@ -216,7 +221,7 @@ if (!(scheme in STEP_INK)) scheme = "burn";
 document.documentElement.dataset.colors = scheme;
 const COLORS = () => [0,1,2,3].map(i => getComputedStyle(document.documentElement).getPropertyValue("--s" + i).trim());
 const countryName = c => trOr("country_" + c, c);
-let DATA = {battles: [], setups: [], names: {}, meta: {}};
+let DATA = {battles: [], setups: [], enemy_units: {units: [], battles: {}}, names: {}, meta: {}};
 const $ = s => document.querySelector(s);
 
 // ---- remembered view: filters, chart type and sorting, kept in this browser ----
@@ -515,6 +520,23 @@ function drawEnemies(bs) {
       <td class="num">${(g.reduce((a, b) => a + b.enemies[c], 0) / g.length).toFixed(1)}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
 }
 
+// the replay holds whole setups, not which vehicles were used
+const MAX_VEHICLES = 50;
+function drawVehicles(bs) {
+  const {units, battles} = DATA.enemy_units, by = {};
+  bs.forEach(b => Object.entries(battles[b.id] || {}).forEach(([i, n]) => {
+    const row = by[i] ||= {unit: units[i], battles: 0, players: 0};
+    row.battles++;
+    row.players += n;
+  }));
+  const rows = Object.values(by).sort((a, b) => b.battles - a.battles || b.players - a.players).slice(0, MAX_VEHICLES);
+  $("#vehicles-note").textContent = rows.length ? tr("vehicles_note", {n: MAX_VEHICLES}) : "";
+  $("#vehicles").innerHTML = `<thead><tr><th>${t("vehicles_vehicle")}</th><th>${t("enemies_nation")}</th>
+    <th class="num">${t("setups_battles")}</th><th class="num">${t("vehicles_share")}</th><th class="num">${t("enemies_players")}</th></tr></thead><tbody>` +
+    rows.map(({unit: [country, unit], battles, players}) => `<tr><td>${esc(unitName(unit))}</td><td>${esc(countryName(country) || "?")}</td>
+      <td class="num">${battles}</td><td class="num">${pct(battles, bs.length)}</td><td class="num">${(players / battles).toFixed(1)}</td></tr>`).join("") + "</tbody>";
+}
+
 // one row for each BR a setup was played at
 function drawSetups(bs) {
   const sk = setupByKey(), by = {};
@@ -608,7 +630,7 @@ $("#export").addEventListener("click", () => {
 
 function render() {
   const bs = filtered();
-  drawTiles(bs); drawDist(bs); drawSessions(bs); drawResults(bs); drawPlayers(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawBattles(bs);
+  drawTiles(bs); drawDist(bs); drawSessions(bs); drawResults(bs); drawPlayers(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawVehicles(bs); drawBattles(bs);
   drawStatus();
 }
 

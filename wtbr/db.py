@@ -268,6 +268,21 @@ class Database:
                 "battle_br, battle_min_br, delta_steps, delta, players_count, players_above, players_top, my_kills, "
                 "my_deaths, my_score FROM battles ORDER BY started_at")]
 
+    def enemy_units(self):
+        """Vehicles in the setups of the enemy team.
+
+        "units" is a list of [nation, vehicle], "battles" maps a battle to {index in that list: players who had it}.
+        """
+        index, battles = {}, {}
+        with self.connect() as c:
+            for r in c.execute("SELECT p.battle_id, p.country, p.units FROM players me "
+                               "JOIN players p ON p.battle_id = me.battle_id AND p.team <> me.team WHERE me.is_me"):
+                counts = battles.setdefault(r["battle_id"], {})
+                for unit in set(json.loads(r["units"])):
+                    i = index.setdefault((r["country"], unit), len(index))
+                    counts[i] = counts.get(i, 0) + 1
+        return {"units": list(index), "battles": battles}
+
     def setups(self):
         with self.connect() as c:
             rows = [dict(r) for r in c.execute(

@@ -9,6 +9,7 @@ What every selector, chart and table column on the dashboard means. Names are gi
 - [Charts](#charts)
 - [Setups table](#setups-table)
 - [Maps and Enemy nations tables](#maps-and-enemy-nations-tables)
+- [Vehicles in enemy setups](#vehicles-in-enemy-setups)
 - [Battles table](#battles-table)
 
 ## Main terms
@@ -145,6 +146,18 @@ An enemy team usually mixes several nations, and a battle counts for each of the
 | Map | internal name of the map from the game files. Variants such as `poland` and `poland_snow` are separate rows |
 | Nation | a nation that had at least one player in the enemy team |
 | Avg. players | Enemy nations only: how many enemies played this nation on average, in the battles where it was present. A low number means it was usually only a small part of the team |
+
+## Vehicles in enemy setups
+
+The 50 vehicles that the enemy team had most often in the battles that match the filters. Aircraft in the setups of ground battles are counted too.
+
+The replay holds the whole setup of each player, not which vehicles they used. A vehicle in this table was available to the enemy, you may not have met it in battle.
+
+| Column | Meaning |
+|---|---|
+| Battles | battles where at least one enemy had the vehicle in the setup |
+| Share of battles | the same as a share of all battles that match the filters |
+| Avg. players | how many enemies had it on average, in the battles where it was present |
 
 ## Battles table
 

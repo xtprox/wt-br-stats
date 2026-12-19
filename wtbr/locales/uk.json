@@ -99,6 +99,11 @@
   "enemies_nation": "Нація",
   "enemies_players": "Сер. гравців",
 
+  "vehicles_title": "Техніка в сетапах противника",
+  "vehicles_note": "топ {n}, не вся вона виходила в бій",
+  "vehicles_vehicle": "Техніка",
+  "vehicles_share": "Частка боїв",
+
   "battles_title": "Бої",
   "battles_export": "Експорт CSV",
   "battles_date": "Дата",

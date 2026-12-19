@@ -47,6 +47,19 @@ class DatabaseTest(DbTestCase):
         [s] = self.db.setups()
         self.assertEqual((s["key"], s["battles"], s["units"][0]["unit"]), (b["setup_key"], 1, "tank_a"))
 
+    def test_enemy_units(self):
+        tank, plane = ("tank_a", "medium_tank"), ("plane_b", "fighter")
+        self.db.save_battle(self.battle(players=[
+            fake.player(fake.ME, 31), fake.player("1002", 31, units=(plane,)),      # the own team is not counted
+            fake.player("2001", 31, team=2, country="usa", units=(tank, plane)),
+            fake.player("2002", 31, team=2, country="usa", units=(tank, tank)),     # one player, one vehicle
+            fake.player("2003", 31, team=2, country="germany", units=(tank,))]))
+        data = self.db.enemy_units()
+        [(battle, counts)] = data["battles"].items()
+        self.assertEqual(battle, self.db.battles()[0]["id"])
+        self.assertEqual({data["units"][i]: n for i, n in counts.items()},
+                         {("usa", "tank_a"): 2, ("usa", "plane_b"): 1, ("germany", "tank_a"): 1})
+
     def test_saving_again_replaces_the_battle_and_keeps_the_alias(self):
         v0 = self.db.version()
         self.db.save_battle(self.battle(status="fail"))

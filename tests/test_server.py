@@ -39,6 +39,9 @@ class ServerTest(DbTestCase):
         self.assertEqual(self.request("POST", "/api/scan"), (200, {"added": 1}))
         code, data = self.request("GET", "/api/data")
         self.assertEqual((code, len(data["battles"]), len(data["setups"])), (200, 1, 1))
+        counts = data["enemy_units"]["battles"][str(data["battles"][0]["id"])]
+        self.assertEqual({tuple(data["enemy_units"]["units"][int(i)]): n for i, n in counts.items()},
+                         {("germany", "tank_a"): 2, ("usa", "tank_a"): 1})
         self.assertEqual(self.request("GET", "/api/status")[1]["version"], data["version"])
 
     def test_page_language(self):

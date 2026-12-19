@@ -93,6 +93,11 @@
   "enemies_nation": "Nation",
   "enemies_players": "Avg. players",
 
+  "vehicles_title": "Vehicles in enemy setups",
+  "vehicles_note": "top {n}, not all of them were used in battle",
+  "vehicles_vehicle": "Vehicle",
+  "vehicles_share": "Share of battles",
+
   "battles_title": "Battles",
   "battles_export": "Export CSV",
   "battles_date": "Date",
