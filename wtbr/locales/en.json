@@ -59,6 +59,16 @@
   "sessions_note": "last {n}, share of battles",
   "sessions_label": "BR difference by session",
 
+  "players_title": "Players by BR",
+  "players_note": "both teams, including you",
+  "players_note_diff": "both teams, including you · difference from your BR",
+  "players_mine": "{br} (your BR)",
+  "players_count": {
+    "one": "{n} player",
+    "other": "{n} players"
+  },
+  "players_avg": "Avg. per battle: {avg}",
+
   "setups_title": "Setups",
   "setups_setup": "Setup",
   "setups_name": "Name (editable)",

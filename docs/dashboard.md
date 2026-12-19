@@ -97,6 +97,14 @@ Shows how matchmaking changed from one session to the next. Each column is one s
 - The first number under a column is how many battles the session had. Look at it before drawing conclusions: in a session of one battle, one color always fills the whole column.
 - Below it is the date of the session as month.day. With more than 12 sessions, only some of the dates are shown.
 
+### Players by BR
+
+Shows how many players had each setup BR, in all battles that match the filters. Both teams are counted, including you. The colored bar is your BR. Hovering also shows the average number of players per battle.
+
+This tells a real downtier from a battle of equals. With a difference of `0.0` you are top BR either way, but the other players can be anywhere from your BR to 1.0 below it.
+
+If your BR was not the same in all these battles, the rows show the difference from your BR instead: `+0.3` is one step above you, `-1.0` is a full step of 1.0 below you. This also happens with a single setup if the game changed its BR. Use the date filters to look at one BR only.
+
 ## Setups table
 
 One row per setup, the most played first. The numbers cover only the battles that match the filters.
@@ -136,7 +144,7 @@ One row per battle, newest first by default. Click a column header to sort by it
 | Battle BR | the lowest and the highest setup BR among all players, for example `10.3-11.3`. Sorting uses the highest |
 | Difference | the highest battle BR minus your BR |
 | Players above | how many players had a higher setup BR than you, out of all players in the battle |
-| Top BR players | how many players had the highest setup BR, out of all players in the battle |
+| Top BR players | how many players had the highest setup BR, out of all players in the battle. Hover over the number to see how many players had each BR |
 | Result | `win`, `loss`, or `-` if the replay has no result, usually because you left before the end |
 | Kills | your air, ground and naval kills together |
 | Deaths | your deaths |
