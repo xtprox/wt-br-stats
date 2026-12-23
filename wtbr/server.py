@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import urlparse, urlsplit
 
-from . import i18n
+from . import i18n, replay
 
 log = logging.getLogger(__name__)
 # set by the dashboard's language selector; cookies are shared by all ports of localhost, hence the prefix
@@ -28,7 +28,8 @@ def locale_data(language):
 
 def render_page(template, language, version):
     # "<" is escaped so that a translation cannot close the script tag
-    data = json.dumps({**locale_data(language), "available": i18n.available(), "version": version}).replace("<", "\\u003c")
+    data = json.dumps({**locale_data(language), "available": i18n.available(), "version": version,
+                       "tested_game": replay.TESTED_GAME}).replace("<", "\\u003c")
     return template.replace(b"/*LOCALE*/null", data.encode("ascii"))
 
 

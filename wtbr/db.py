@@ -66,7 +66,21 @@ MIGRATIONS = [
     # start_time (unix, NULL = unknown) and the exact started_at from the replays that still exist.
     ("ALTER TABLE battles ADD COLUMN start_time INTEGER",
      "UPDATE battles SET started_at = COALESCE(datetime(started_at, '-' || COALESCE(time_played, 0) || ' seconds'), started_at)"),
+    # The scanner fills these from the replays that still exist, NULL = unknown.
+    # premade: the player is in a squad made by invitation, not by the matchmaker.
+    ("ALTER TABLE battles ADD COLUMN replay_format INTEGER",
+     "ALTER TABLE battles ADD COLUMN my_assists INTEGER",
+     "ALTER TABLE battles ADD COLUMN my_captures INTEGER",
+     "ALTER TABLE battles ADD COLUMN my_missile_evades INTEGER",
+     "ALTER TABLE battles ADD COLUMN my_shell_intercepts INTEGER",
+     "ALTER TABLE players ADD COLUMN premade INTEGER"),
 ]
+
+
+# filled later for the battles saved before these columns existed
+DETAILS = ["replay_format", "my_assists", "my_captures", "my_missile_evades", "my_shell_intercepts"]
+
+TEAM_NUMBERS = ("team_size", "my_place", "top_mine", "top_enemy", "premade_mine", "premade_enemy")
 
 
 class SchemaError(Exception):
@@ -198,10 +212,10 @@ class Database:
             return {r["key"]: r["value"] for r in c.execute("SELECT key, value FROM meta")}
 
     def version(self):
-        """Changes whenever a battle is saved (ids are never reused), gets its start time or vehicle names are first loaded."""
+        """Changes whenever a battle is saved (ids are never reused), gets its start time or details, or vehicle names are first loaded."""
         with self.connect() as c:
-            return "%d-%d-%d" % tuple(c.execute("SELECT (SELECT COALESCE(MAX(id), 0) FROM battles), "
-                                                "(SELECT COUNT(start_time) FROM battles), "
+            return "%d-%d-%d-%d" % tuple(c.execute("SELECT (SELECT COALESCE(MAX(id), 0) FROM battles), "
+                                                "(SELECT COUNT(start_time) FROM battles), (SELECT COUNT(replay_format) FROM battles), "
                                                 "(SELECT COUNT(*) FROM unit_names)").fetchone())
 
     # --- battles -----------------------------------------------------------
@@ -216,6 +230,14 @@ class Database:
         c.execute("DELETE FROM battles WHERE " + same, (start_time, my_user_id, file))
         return row["file"] if row else None
 
+    @staticmethod
+    def _save_players(c, battle_id, players):
+        c.execute("DELETE FROM players WHERE battle_id = ?", (battle_id,))
+        c.executemany("INSERT INTO players(battle_id, is_me, team, country, br, units, kills, deaths, score, premade) "
+                      "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                      [(battle_id, p["is_me"], p["team"], p["country"], p["br"], json.dumps([u["unit"] for u in p["units"]]),
+                        p["kills"], p["deaths"], p["score"], p["premade"]) for p in players])
+
     def save_battle(self, b):
         """Returns the old name of the replay if this battle was already saved under another one."""
         key = setup_key(b["country"], b["mode"], b["units"])
@@ -229,15 +251,10 @@ class Database:
             old_name = self._delete_copies(c, b["file"], b["start_time"], b["my_user_id"])
             cols = ["file", "started_at", "level", "mission", "mode", "result", "time_played", "my_user_id",
                     "country", "my_br", "battle_br", "battle_min_br", "delta_steps", "delta", "players_count",
-                    "players_above", "players_top", "my_kills", "my_deaths", "my_score", "session_type", "start_time"]
+                    "players_above", "players_top", "my_kills", "my_deaths", "my_score", "session_type", "start_time", *DETAILS]
             cur = c.execute("INSERT INTO battles(%s, setup_key) VALUES (%s, ?)" % (",".join(cols), ",".join("?" * len(cols))),
                             [b[k] for k in cols] + [key])
-            bid = cur.lastrowid
-            c.executemany("INSERT INTO players(battle_id, is_me, team, country, br, units, kills, deaths, score) "
-                          "VALUES (?,?,?,?,?,?,?,?,?)",
-                          [(bid, p["is_me"], p["team"], p["country"], p["br"],
-                            json.dumps([u["unit"] for u in p["units"]]), p["kills"], p["deaths"], p["score"])
-                           for p in b["players"]])
+            self._save_players(c, cur.lastrowid, b["players"])
         return old_name
 
     def files_without_header(self):
@@ -252,21 +269,52 @@ class Database:
             row = c.execute("SELECT my_user_id FROM battles WHERE file = ?", (file,)).fetchone()
             return self._delete_copies(c, file, start_time, row["my_user_id"]) if row else None
 
+    def files_without_details(self):
+        """{file: account ID} of the battles saved before DETAILS were stored."""
+        with self.connect() as c:
+            return {r["file"]: r["my_user_id"] for r in c.execute("SELECT file, my_user_id FROM battles WHERE replay_format IS NULL")}
+
+    def set_details(self, b):
+        """Fill DETAILS and the players of a saved battle, the rest of it stays."""
+        with self._lock, self.connect() as c:
+            row = c.execute("SELECT id FROM battles WHERE file = ?", (b["file"],)).fetchone()
+            if row:
+                c.execute("UPDATE battles SET %s WHERE id = ?" % ", ".join(k + " = ?" for k in DETAILS),
+                          [b[k] for k in DETAILS] + [row["id"]])
+                self._save_players(c, row["id"], b["players"])
+
     def battles(self):
-        """All battles; "enemies" is the number of players of each nation in the enemy team, "player_brs" of each BR in both."""
-        enemies, player_brs = {}, {}
+        """All battles, with numbers counted from their players.
+
+        "enemies": players of each nation in the enemy team, "player_brs": of each BR in both teams,
+        "br_kd": [kills, deaths] of the players of each BR without the user, "my_place": place in the own team by score,
+        "top_*" and "premade_*": players with the top BR and players in premade squads (None = unknown) in each team.
+        """
+        enemies, player_brs, br_kd, teams = {}, {}, {}, {}
         with self.connect() as c:
             for r in c.execute("SELECT p.battle_id, p.country, COUNT(*) AS n FROM battles b "
                                "JOIN players me ON me.battle_id = b.id AND me.is_me "
                                "JOIN players p ON p.battle_id = b.id AND p.team <> me.team GROUP BY p.battle_id, p.country"):
                 enemies.setdefault(r["battle_id"], {})[r["country"]] = r["n"]
+            for r in c.execute("SELECT battle_id, br, SUM(kills) AS kills, SUM(deaths) AS deaths FROM players "
+                               "WHERE br IS NOT NULL AND NOT is_me GROUP BY battle_id, br"):
+                br_kd.setdefault(r["battle_id"], {})["%.1f" % r["br"]] = [r["kills"], r["deaths"]]
+            for r in c.execute("SELECT b.id, SUM(p.team = me.team) AS team_size, "
+                               "1 + SUM(p.team = me.team AND p.score > me.score) AS my_place, "
+                               "SUM(p.team = me.team AND p.br = b.battle_br) AS top_mine, "
+                               "SUM(p.team <> me.team AND p.br = b.battle_br) AS top_enemy, "
+                               "CASE WHEN COUNT(p.premade) = COUNT(*) THEN SUM(p.team = me.team AND p.premade) END AS premade_mine, "
+                               "CASE WHEN COUNT(p.premade) = COUNT(*) THEN SUM(p.team <> me.team AND p.premade) END AS premade_enemy "
+                               "FROM battles b JOIN players me ON me.battle_id = b.id AND me.is_me "
+                               "JOIN players p ON p.battle_id = b.id GROUP BY b.id"):
+                teams[r["id"]] = {k: r[k] for k in TEAM_NUMBERS}
             for r in c.execute("SELECT battle_id, br, COUNT(*) AS n FROM players WHERE br IS NOT NULL "
                                "GROUP BY battle_id, br ORDER BY br DESC"):
                 player_brs.setdefault(r["battle_id"], {})["%.1f" % r["br"]] = r["n"]
-            return [{**dict(r), "enemies": enemies.get(r["id"], {}), "player_brs": player_brs.get(r["id"], {})} for r in c.execute(
+            return [{**dict(r), **teams.get(r["id"], dict.fromkeys(TEAM_NUMBERS)), "br_kd": br_kd.get(r["id"], {}), "enemies": enemies.get(r["id"], {}), "player_brs": player_brs.get(r["id"], {})} for r in c.execute(
                 "SELECT id, file, started_at, level, mission, mode, result, time_played, country, setup_key, my_br, "
                 "battle_br, battle_min_br, delta_steps, delta, players_count, players_above, players_top, my_kills, "
-                "my_deaths, my_score FROM battles ORDER BY started_at")]
+                "my_deaths, my_score, " + ", ".join(DETAILS) + " FROM battles ORDER BY started_at")]
 
     def enemy_units(self):
         """Vehicles in the setups of the enemy team.

@@ -6,6 +6,8 @@ import subprocess
 import unittest
 from html import unescape
 
+from wtbr import replay
+
 from .test_server import ServerTestCase
 
 
@@ -47,11 +49,16 @@ class DashboardTest(ServerTestCase):
         text = self.page()
         self.assertIn("connected", text("conn"))
         self.assertIn("#2026.12.18 20.00.00.wrpl", text("status"))      # drawn last, so nothing before it failed
-        self.assertIn("+0.7 1 1 100% 0 0% 0 0% 2.5", text("results"))
+        self.assertIn("+0.7 1 1 100% 0 0% 0 0% 2.50 1", text("results"))
+        self.assertIn("enemy team 1 1 100%", text("balance-top"))
+        self.assertIn("equal 1 1 100%", text("balance-squads"))
+        self.assertIn("Score 900 900 900", text("mine"))
+        self.assertIn("game %s" % replay.TESTED_GAME, text("tested-game"))
         self.assertIn("USSR 11.3", text("setups"))
+        self.assertIn("+0.67 1 100% 2.50", text("setups"))
         self.assertIn("greece", text("maps"))
         self.assertIn("tank_a Germany 1 100% 2.0", text("vehicles"))
-        self.assertRegex(text("battles"), r"greece ground USSR 11\.3 · tank_a 11\.3 11\.0-12\.0 \+0\.7 2 / 5 2 / 5 win 5 2$")
+        self.assertRegex(text("battles"), r"greece ground USSR 11\.3 · tank_a 11\.3 11\.0-12\.0 \+0\.7 2 / 5 2 / 5 win 5 2 1 / 2$")
 
     def test_without_battles(self):
         text = self.page()

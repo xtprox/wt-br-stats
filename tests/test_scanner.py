@@ -1,3 +1,4 @@
+import logging
 import os
 import shutil
 from unittest import mock
@@ -143,6 +144,36 @@ class ScannerTest(ReplaysTestCase):
         os.remove(gone)
         self.scanner.scan_once()
         self.assertEqual(sorted(self.sql("SELECT file, session_type FROM battles")), [("gone.wrpl", None), ("here.wrpl", 7)])
+
+    def test_fills_the_details_of_old_battles(self):
+        players = [fake.player(fake.ME, 31, assists=3, squad=1, auto_squad=False), fake.player("1002", 31, squad=1, auto_squad=False)]
+        self.write("here.wrpl", players=players)
+        gone = self.write("gone.wrpl", players=players)
+        self.write("broken.wrpl", players=players)
+        self.scanner.scan_once()
+        os.remove(gone)
+        self.sql("UPDATE battles SET replay_format = NULL, my_assists = NULL")
+        self.sql("UPDATE players SET premade = NULL")
+        ids, version, read = self.sql("SELECT id FROM battles"), self.db.version(), replay.read
+        with mock.patch("wtbr.replay.read", side_effect=lambda path, me: read(path, me) if "here" in path else 1 / 0) as reads:
+            self.scanner.scan_once()
+            self.scanner.scan_once()
+        self.assertEqual(reads.call_count, 2)               # the broken one is not read again on every scan
+        self.assertNotEqual(self.db.version(), version)     # an open dashboard reloads
+        self.assertEqual(self.sql("SELECT id FROM battles"), ids)
+        self.assertEqual({b["file"]: (b["my_assists"], b["premade_mine"]) for b in self.db.battles()},
+                         {"here.wrpl": (3, 2), "gone.wrpl": (None, None), "broken.wrpl": (None, None)})
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM players"), [(6,)])
+
+    def test_new_replay_format_is_logged_once(self):
+        for name in ("a.wrpl", "b.wrpl"):
+            self.write(name, replay_format=999)
+        logging.disable(logging.NOTSET)
+        self.addCleanup(logging.disable, logging.CRITICAL)
+        with self.assertLogs("wtbr.scanner", "WARNING") as logs:
+            self.assertEqual(self.scanner.scan_once(), 2)
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("999", logs.output[0])
 
     def test_backup(self):
         self.write()

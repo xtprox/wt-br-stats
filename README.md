@@ -6,10 +6,10 @@ Every few minutes the app checks the replays folder (`.wrpl`), extracts the setu
 
 - your BR (the BR of your setup) and the maximum battle BR (the highest setup BR among all players);
 - the difference between them: `0.0` (you are top BR), `+0.3`, `+0.7`, `+1.0` (full uptier);
-- map, mode, result, how many players had a higher BR, your kills and deaths;
+- map, mode, result, how many players had a higher BR, your kills, deaths, assists, zone captures and place in the team;
 - setups and statistics of every player in the battle, without nicknames, clans or account IDs (the `players` table).
 
-The dashboard opens at http://localhost:8787/ : a distribution chart (bars or pie), distribution by session, results by BR difference, a table of setups, the vehicles most common in enemy setups, and a table of battles with filters by mode, setup, dates and session. Every selector, chart and table column is explained in the [dashboard guide](docs/dashboard.md).
+The dashboard opens at http://localhost:8787/ : a distribution chart (bars or pie), distribution by session, results by BR difference and by team balance, your average numbers, a table of setups, the vehicles most common in enemy setups, and a table of battles with filters by mode, setup, dates and session. Every selector, chart and table column is explained in the [dashboard guide](docs/dashboard.md).
 
 ![](docs/dashboard.png)
 
@@ -139,6 +139,7 @@ A session on the dashboard is a run of battles with breaks of no more than 90 mi
 
 ## Limitations
 
+- The replays were last checked with the game version **2.63.0.32** (22 December 2026), only random battles, ground and air. The app shows this version at the top of the dashboard. Newer versions usually work too: a replay holds the version of its format, not of the game, and the app writes a warning to the log when it meets a new one.
 - Only replays with a results block can be read. Sometimes the game writes it without player setups; such files are marked as `skipped` (the `files` table).
 - The replay format is undocumented and may change with a game update. Once the app is updated to support the new format, restart it and run `python -m wtbr rescan` to read the replays that failed, before the game deletes them.
 - The tool only reads files on disk and does not interfere with the game in any way.

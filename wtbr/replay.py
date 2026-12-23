@@ -2,11 +2,17 @@
 import os
 import re
 import struct
+from collections import Counter
 from datetime import datetime, timedelta
 
 from . import blk
 
+# The game version is not in the replay, only the version of the replay format, which most game updates do not change.
+TESTED_GAME = "2.63.0.32"       # the newest game version whose replays were checked with this parser
+KNOWN_FORMATS = {101345, 101431}
+
 MAGIC = 0x1000ACE5
+FORMAT_POS = 0x004              # u32: version of the replay format
 REZ_OFFSET_POS = 0x2AC          # u32: offset of the results BLK, 0 while the battle is running
 SESSION_TYPE_POS = 0x2D8       # u32: 0x20 = random battle
 START_TIME_POS = 0x38C         # u32: unix time of the battle start
@@ -69,6 +75,13 @@ def _mode(units, level, mission):
     return "air" if level.startswith("air_") or "_BfD" in mission else "ground"
 
 
+def _premade(info, squads):
+    """Is the player in a squad made by invitation, not by the matchmaker? None if the replay does not tell."""
+    if "squad" not in info or "auto_squad" not in info:
+        return None
+    return not info["auto_squad"] and squads[info.get("team"), info["squad"]] > 1
+
+
 def header(path):
     """Session type and start time, without reading the whole replay; None if this is not a replay."""
     with open(path, "rb") as f:
@@ -102,21 +115,23 @@ def read(path, my_user_id=None):
         stats = [stats]
     stats_by_id = {str(s.get("userId")): s for s in stats if isinstance(s, dict)}
 
-    players, me = [], None
+    squads = Counter((p.get("team"), p.get("squad")) for p in infos)
+    players, me, my_stats = [], None, {}
     for p in infos:
         uid = str(p.get("id"))
         s = stats_by_id.get(uid, {})
         units = _crafts(p)
-        # no nickname, clan or ID: other players are only counted
+        # no nickname, clan, squad or ID: other players are only counted
         players.append({
             "is_me": uid == me_id,
             "team": int(p.get("team", 0)), "country": str(p.get("country", "")).replace("country_", ""),
             "rank": int(p["mrank"]), "br": rank_to_br(int(p["mrank"])), "units": units,
             "kills": sum(int(s.get(k, 0)) for k in ("kills", "groundKills", "navalKills")),
             "deaths": int(s.get("deaths", 0)), "score": int(s.get("score", 0)),
+            "premade": _premade(p, squads),
         })
         if uid == me_id:
-            me = players[-1]
+            me, my_stats = players[-1], s
 
     if me is None:
         raise Unsupported("player %s not found in this replay" % me_id)
@@ -129,6 +144,7 @@ def read(path, my_user_id=None):
     start_time = _start_time(d, path)
     return {
         "file": os.path.basename(path),
+        "replay_format": struct.unpack_from("<I", d, FORMAT_POS)[0],
         "start_time": start_time,
         "started_at": local_time(start_time) if start_time else _estimated_start(path, time_played),
         "level": level,
@@ -149,6 +165,9 @@ def read(path, my_user_id=None):
         "players_above": sum(1 for p in players if p["rank"] > me["rank"]),
         "players_top": sum(1 for p in players if p["rank"] == max_rank),
         "my_kills": me["kills"], "my_deaths": me["deaths"], "my_score": me["score"],
+        "my_assists": int(my_stats.get("assists", 0)), "my_captures": int(my_stats.get("captureZone", 0)),
+        "my_missile_evades": int(my_stats.get("missileEvades", 0)),
+        "my_shell_intercepts": int(my_stats.get("shellIntgerceptions", 0)),      # the typo is in the replay
         "units": me["units"],
         "players": players,
     }

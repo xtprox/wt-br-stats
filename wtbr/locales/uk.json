@@ -1,5 +1,6 @@
 {
   "title": "War Thunder: БР боїв",
+  "tested_game": "реплеї перевірено з грою {version}",
   "scan_now": "Перевірити реплеї зараз",
   "language": "Мова",
   "theme": "Тема",
@@ -72,10 +73,33 @@
   "results_lost": "Поразок",
   "results_unknown": "Без результату",
   "results_kd": "Знищено за смерть",
+  "results_kd_short": "K/D",
+  "results_place": "Медіанне місце",
+  "results_place_hint": "Твоє місце в команді за очками. Половина боїв краща, половина гірша.",
+
+  "balance_top_title": "Гравці з топ БР за командами",
+  "balance_squads_title": "Запрошені загони за командами",
+  "balance_note": "у якій команді їх було більше",
+  "balance_squads_note": "у якій команді було більше гравців у них, автоматичні загони не враховано",
+  "balance_more": "Більше в",
+  "balance_mine": "твоїй команді",
+  "balance_equal": "порівну",
+  "balance_enemy": "команді противника",
+
+  "mine_title": "Твої показники",
+  "mine_note": "за бій, дані є для {known} з {all} боїв",
+  "mine_average": "Середнє",
+  "mine_best": "Найбільше",
+  "mine_total": "Усього",
+  "mine_score": "Очки",
+  "mine_assists": "Допомога",
+  "mine_captures": "Захоплення зон",
+  "mine_missile_evades": "Ухилень від ракет",
+  "mine_shell_intercepts": "Перехоплено снарядів і ракет",
 
   "players_title": "Гравці за БР",
-  "players_note": "обидві команди, разом із тобою",
-  "players_note_diff": "обидві команди, разом із тобою · різниця з твоїм БР",
+  "players_note": "обидві команди, разом із тобою · K/D: знищено за смерть без твоїх",
+  "players_note_diff": "обидві команди, разом із тобою · різниця з твоїм БР · K/D: знищено за смерть без твоїх",
   "players_mine": "{br} (твій БР)",
   "players_count": {
     "one": "{n} гравець",
@@ -84,6 +108,7 @@
     "other": "{n} гравця"
   },
   "players_avg": "Сер. за бій: {avg}",
+  "players_kd": "K/D {kd}",
 
   "setups_title": "Сетапи",
   "setups_setup": "Сетап",
@@ -118,6 +143,7 @@
   "battles_result": "Результат",
   "battles_kills": "Знищено",
   "battles_deaths": "Смертей",
+  "battles_place": "Місце",
 
   "result_win": "перемога",
   "result_loss": "поразка",

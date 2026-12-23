@@ -61,6 +61,8 @@ button:hover { border-color: var(--accent); }
 .chart-head h2 { margin: 0; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(600px, 100%), 1fr)); gap: 16px; }
 .pair > * { min-width: 0; }
+.pair th, .pair td { padding-inline: 5px; }
+.pair .outcome { min-width: 60px; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
 svg text { fill: var(--text-secondary); font-size: 11px; }
 svg .val { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
@@ -78,6 +80,8 @@ th button { border: 0; padding: 0; background: none; color: inherit; font-weight
 [data-tip]:focus-visible { outline: 2px solid var(--accent); }
 td.num, th.num { text-align: right; }
 td.wrap { white-space: normal; min-width: 220px; }
+#battles th, #battles td { padding-inline: 6px; }
+#battles td.setup { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
 .scroll { max-height: 520px; overflow: auto; }
 .pill { display: inline-block; min-width: 42px; text-align: center; padding: 1px 6px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
 tr.few td { color: var(--text-secondary); }
@@ -95,6 +99,7 @@ tr.few td { color: var(--text-secondary); }
 <header>
   <h1 data-i18n="title"></h1>
   <span class="muted" id="version"></span>
+  <span class="muted" id="tested-game"></span>
   <span id="conn" role="status" hidden></span>
   <span class="muted" id="status"></span>
   <button id="scan" data-i18n="scan_now"></button>
@@ -151,6 +156,22 @@ tr.few td { color: var(--text-secondary); }
     <div class="scroll"><table id="results"></table></div>
   </section>
 
+  <section class="pair">
+    <div class="card">
+      <div class="chart-head"><h2 data-i18n="balance_top_title"></h2><span class="muted" data-i18n="balance_note"></span></div>
+      <div class="scroll"><table id="balance-top"></table></div>
+    </div>
+    <div class="card">
+      <div class="chart-head"><h2 data-i18n="balance_squads_title"></h2><span class="muted" data-i18n="balance_squads_note"></span></div>
+      <div class="scroll"><table id="balance-squads"></table></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="chart-head"><h2 data-i18n="mine_title"></h2><span class="muted" id="mine-note"></span></div>
+    <div class="scroll"><table id="mine"></table></div>
+  </section>
+
   <section class="card">
     <div class="chart-head"><h2 data-i18n="players_title"></h2><span class="muted" id="players-note"></span></div>
     <div id="players"></div>
@@ -202,6 +223,7 @@ function applyLocale({lang, strings}) {
   PLURAL = new Intl.PluralRules(lang);
   STEP_TEXT = [tr("step_top_br"), "+0.3", "+0.7", tr("step_full_uptier")];
   document.documentElement.lang = lang;
+  document.querySelector("#tested-game").textContent = tr("tested_game", {version: LOCALE.tested_game});
   document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = tr(el.dataset.i18n));
   document.querySelectorAll("[data-i18n-label]").forEach(el => el.setAttribute("aria-label", tr(el.dataset.i18nLabel)));
 }
@@ -439,21 +461,25 @@ function drawPlayers(bs) {
   bs.forEach(b => brList(b).forEach(([br, n]) => {
     const row = by[sameBr ? br : stepLabel(brSteps(br, b.my_br))] ||= {n: 0, mine: brSteps(br, b.my_br) === 0};
     row.n += n;
+    const [kills, deaths] = b.br_kd[br] || [0, 0];
+    row.kills = (row.kills || 0) + kills;
+    row.deaths = (row.deaths || 0) + deaths;
   }));
   const rows = Object.entries(by).sort(([x], [y]) => y - x), total = rows.reduce((a, [, r]) => a + r.n, 0);
-  const H = 28, left = 110, right = 120;
+  const H = 28, left = 110, wide = innerWidth >= 600, right = wide ? 200 : 120;   // on a phone K/D is only in the tooltip
   // no viewBox: the bars stretch with the card, the text keeps its size
   let s = `<svg width="100%" height="${rows.length * H}" role="img" aria-label="${t("players_title")}">`;
-  rows.forEach(([br, {n, mine}], i) => {
+  rows.forEach(([br, {n, mine, kills, deaths}], i) => {
     const y = i * H, mid = y + H / 2 + 4, share = (n * 100 / total).toFixed(1) + "%";
     const label = mine ? t("players_mine", {br}) : br, width = f => `width:calc((100% - ${left + right}px) * ${f})`;
-    const html = `<b>${label}</b><br>${t("players_count", {n})} · ${share}<br>${t("players_avg", {avg: (n / bs.length).toFixed(1)})}`;
+    const html = `<b>${label}</b><br>${t("players_count", {n})} · ${share}<br>${t("players_avg", {avg: (n / bs.length).toFixed(1)})}<br>${t("results_kd")}: ${ratio(kills, deaths)}`;
     s += `<g class="hitgroup" data-tip="${esc(html)}"><rect class="hit" y="${y}" width="100%" height="${H}"/>
       <text class="${mine ? "val" : ""}" x="0" y="${mid}" style="font-size:12px">${label}</text>
       <rect x="${left}" y="${y + 6}" height="${H - 12}" rx="3" fill="var(--grid)" style="${width(1)}"/>
       <rect class="mark" x="${left}" y="${y + 6}" height="${H - 12}" rx="3" fill="${mine ? "var(--s0)" : "var(--s3)"}" style="${width(n / total)}"/>
-      <text class="val" x="100%" dx="-58" y="${mid}" text-anchor="end">${n}</text>
-      <text x="100%" y="${mid}" text-anchor="end" style="font-size:12px">${share}</text></g>`;
+      <text class="val" x="100%" dx="${wide ? -128 : -58}" y="${mid}" text-anchor="end">${n}</text>
+      <text x="100%" dx="${wide ? -70 : 0}" y="${mid}" text-anchor="end" style="font-size:12px">${share}</text>
+      ${wide ? `<text x="100%" y="${mid}" text-anchor="end" style="font-size:12px">${t("players_kd", {kd: ratio(kills, deaths)})}</text>` : ""}</g>`;
   });
   el.innerHTML = s + "</svg>";
   bindChartTips(el);
@@ -471,31 +497,62 @@ function drawTiles(bs) {
 // inflate the win rate: shares are always of all battles ----
 const RESULTS = [["win", "--win"], ["loss", "--loss"], ["unknown", "--text-secondary"]];
 const won = bs => bs.filter(b => b.result === "win").length;
-function drawResults(bs) {
-  const el = $("#results");
-  if (!bs.length) { el.innerHTML = `<tbody><tr><td class="empty">${t("no_battles")}</td></tr></tbody>`; return; }
-  const row = (label, g) => {
-    const n = g.length, sum = k => g.reduce((a, b) => a + b[k], 0), by = RESULTS.map(([r]) => g.filter(b => b.result === r).length);
+const total = (bs, k) => bs.reduce((a, b) => a + b[k], 0);
+const ratio = (kills, deaths) => deaths ? (kills / deaths).toFixed(2) : "-";
+const kd = bs => ratio(total(bs, "my_kills"), total(bs, "my_deaths"));
+function medianPlace(bs) {
+  const v = bs.map(b => b.my_place).filter(p => p).sort((a, b) => a - b), n = v.length;
+  return n ? String((v[(n - 1) >> 1] + v[n >> 1]) / 2) : "-";
+}
+// one row for each group of battles: [label as HTML, battles]
+function drawOutcomes(el, title, groups) {
+  if (!groups.some(([, g]) => g.length)) { el.innerHTML = `<tbody><tr><td class="empty">${t("no_battles")}</td></tr></tbody>`; return; }
+  const row = ([label, g]) => {
+    const n = g.length, by = RESULTS.map(([r]) => g.filter(b => b.result === r).length);
     const bar = RESULTS.map(([, color], i) => by[i] ? `<span style="flex:${by[i]};background:var(${color})"></span>` : "").join("");
     return `<tr${rowAttrs(g)}><td>${label}</td><td class="num">${n}</td>` +
       by.map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
       `<td><div class="outcome" aria-hidden="true">${bar}</div></td>
-      <td class="num">${sum("my_deaths") ? (sum("my_kills") / sum("my_deaths")).toFixed(1) : "-"}</td></tr>`;
+      <td class="num">${kd(g)}</td><td class="num">${medianPlace(g)}</td></tr>`;
   };
-  const steps = STEP_TEXT.map((s, i) => [`${swatch(i)}${esc(s)}`, bs.filter(b => stepIndex(b) === i)]).filter(([, g]) => g.length);
-  el.innerHTML = `<thead><tr><th>${t("battles_difference")}</th><th class="num">${t("setups_battles")}</th>
+  el.innerHTML = `<thead><tr><th>${t(title)}</th><th class="num">${t("setups_battles")}</th>
     <th class="num">${t("results_won")}</th><th class="num">${t("results_lost")}</th><th class="num">${t("results_unknown")}</th>
-    <th></th><th class="num">${t("results_kd")}</th></tr></thead><tbody>` +
-    steps.map(([label, g]) => row(label, g)).join("") + row(`<b>${t("filter_all")}</b>`, bs) + "</tbody>";
+    <th></th><th class="num" title="${t("results_kd")}">${t("results_kd_short")}</th><th class="num" title="${t("results_place_hint")}">${t("results_place")}</th></tr></thead><tbody>` +
+    groups.filter(([, g]) => g.length).map(row).join("") + "</tbody>";
+}
+function drawResults(bs) {
+  const steps = STEP_TEXT.map((s, i) => [`${swatch(i)}${esc(s)}`, bs.filter(b => stepIndex(b) === i)]);
+  drawOutcomes($("#results"), "battles_difference", [...steps, [`<b>${t("filter_all")}</b>`, bs]]);
+}
+
+// ---- which team had more of something; battles where it is unknown are left out ----
+function drawBalance(bs) {
+  for (const [id, mine, enemy] of [["#balance-top", "top_mine", "top_enemy"], ["#balance-squads", "premade_mine", "premade_enemy"]]) {
+    const known = bs.filter(b => b[mine] !== null), side = s => known.filter(b => Math.sign(b[mine] - b[enemy]) === s);
+    drawOutcomes($(id), "balance_more", [[t("balance_mine"), side(1)], [t("balance_equal"), side(0)], [t("balance_enemy"), side(-1)]]);
+  }
+}
+
+// ---- your own numbers; some of them are unknown for battles saved by older versions of the app ----
+const MY_STATS = [["my_score", "mine_score"], ["my_kills", "battles_kills"], ["my_deaths", "battles_deaths"], ["my_assists", "mine_assists"],
+  ["my_captures", "mine_captures"], ["my_missile_evades", "mine_missile_evades"], ["my_shell_intercepts", "mine_shell_intercepts"]];
+function drawMine(bs) {
+  const known = bs.filter(b => b.my_assists !== null), n = known.length;
+  $("#mine-note").textContent = n ? tr("mine_note", {known: n, all: bs.length}) : "";
+  $("#mine").innerHTML = !n ? `<tbody><tr><td class="empty">${t("no_battles")}</td></tr></tbody>` :
+    `<thead><tr><th></th><th class="num">${t("mine_average")}</th><th class="num">${t("mine_best")}</th><th class="num">${t("mine_total")}</th></tr></thead><tbody>` +
+    MY_STATS.map(([k, title]) => `<tr><td>${t(title)}</td><td class="num">${(total(known, k) / n).toFixed(k === "my_score" ? 0 : 1)}</td>
+      <td class="num">${Math.max(...known.map(b => b[k]))}</td><td class="num">${total(known, k)}</td></tr>`).join("") + "</tbody>";
 }
 
 // ---- columns shared by the tables that summarize groups of battles ----
 const groupHead = () => STEPS.map((s, i) => `<th class="num">${swatch(i)}${s}</th>`).join("") +
-  `<th class="num">${t("setups_avg_uptier")}</th>`;
+  `<th class="num">${t("setups_avg_uptier")}</th><th class="num" title="${t("tile_won_hint")}">${t("results_won")}</th><th class="num" title="${t("results_kd")}">${t("results_kd_short")}</th>`;
 function groupCells(g) {
   const n = g.length;
   return counts(g).map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
-    `<td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td>`;
+    `<td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td>
+    <td class="num">${won(g)} <span class="muted">${pct(won(g), n)}</span></td><td class="num">${kd(g)}</td>`;
 }
 // shares of so few battles say little, such rows are muted
 const FEW_BATTLES = 10;
@@ -584,17 +641,18 @@ function drawBattles(bs) {
   $("#export").disabled = !bs.length;
   const cols = [["started_at", "battles_date"], ["level", "battles_map"], ["mode", "battles_mode"], ["setup_key", "battles_setup"],
     ["my_br", "battles_my_br", 1], ["battle_br", "battles_battle_br", 1], ["delta_steps", "battles_difference", 1],
-    ["players_above", "battles_players_above", 1], ["players_top", "battles_players_top", 1], ["result", "battles_result"], ["my_kills", "battles_kills", 1], ["my_deaths", "battles_deaths", 1]];
+    ["players_above", "battles_players_above", 1], ["players_top", "battles_players_top", 1], ["result", "battles_result"], ["my_kills", "battles_kills", 1], ["my_deaths", "battles_deaths", 1], ["my_place", "battles_place", 1]];
   const rows = sortedBattles(bs);
   let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th class="${num ? "num" : ""}"${sortCol === k ? ` aria-sort="${sortDir > 0 ? "ascending" : "descending"}"` : ""}><button data-k="${k}">${t(title)}<span aria-hidden="true">${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</span></button></th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(b => {
     const i = stepIndex(b);
     h += `<tr title="${esc(b.file)}"><td>${b.started_at.slice(0, 16)}</td><td>${esc(mapName(b))}</td>
-      <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td>${esc(setupLabel(sk[b.setup_key], b.my_br.toFixed(1)))}</td>
+      <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td class="setup" title="${esc(setupLabel(sk[b.setup_key], b.my_br.toFixed(1)))}">${esc(setupLabel(sk[b.setup_key], b.my_br.toFixed(1)))}</td>
       <td class="num">${b.my_br.toFixed(1)}</td><td class="num">${b.battle_min_br.toFixed(1)}-${b.battle_br.toFixed(1)}</td>
       <td class="num"><span class="pill" style="background:${col[i]};color:${STEP_INK[scheme][i]}">${b.delta}</span></td>
       <td class="num">${b.players_above} / ${b.players_count}</td><td class="num" title="" data-tip="${esc(brTip(b))}">${b.players_top} / ${b.players_count}</td>
-      <td class="${b.result}">${esc(trOr("result_" + b.result, b.result))}</td><td class="num">${b.my_kills}</td><td class="num">${b.my_deaths}</td></tr>`;
+      <td class="${b.result}">${esc(trOr("result_" + b.result, b.result))}</td><td class="num">${b.my_kills}</td><td class="num">${b.my_deaths}</td>
+      <td class="num">${b.my_place ? `${b.my_place} / ${b.team_size}` : "-"}</td></tr>`;
   });
   $("#battles").innerHTML = h + "</tbody>";
   bindTips($("#battles"));   // the empty title of these cells hides the file name of the row
@@ -611,6 +669,9 @@ const CSV_COLUMNS = {
   my_br: b => b.my_br.toFixed(1), battle_min_br: b => b.battle_min_br.toFixed(1), battle_br: b => b.battle_br.toFixed(1),
   difference: b => Number(b.delta).toFixed(1), players_above: b => b.players_above, players_top: b => b.players_top,
   players_count: b => b.players_count, result: b => b.result, kills: b => b.my_kills, deaths: b => b.my_deaths, score: b => b.my_score,
+  assists: b => b.my_assists, zone_captures: b => b.my_captures, missiles_evaded: b => b.my_missile_evades, projectiles_intercepted: b => b.my_shell_intercepts,
+  place_in_team: b => b.my_place, team_size: b => b.team_size, top_br_my_team: b => b.top_mine, top_br_enemy_team: b => b.top_enemy,
+  invited_squad_players_my_team: b => b.premade_mine, invited_squad_players_enemy_team: b => b.premade_enemy, replay_format: b => b.replay_format,
   time_played_sec: b => b.time_played, replay_file: b => b.file,
 };
 function battlesCsv(bs) {
@@ -630,7 +691,7 @@ $("#export").addEventListener("click", () => {
 
 function render() {
   const bs = filtered();
-  drawTiles(bs); drawDist(bs); drawSessions(bs); drawResults(bs); drawPlayers(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawVehicles(bs); drawBattles(bs);
+  drawTiles(bs); drawDist(bs); drawSessions(bs); drawResults(bs); drawBalance(bs); drawMine(bs); drawPlayers(bs); drawSetups(bs); drawMaps(bs); drawEnemies(bs); drawVehicles(bs); drawBattles(bs);
   drawStatus();
 }
 

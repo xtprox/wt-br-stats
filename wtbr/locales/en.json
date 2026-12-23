@@ -1,5 +1,6 @@
 {
   "title": "War Thunder: Battle BR",
+  "tested_game": "replays checked with game {version}",
   "scan_now": "Check replays now",
   "language": "Language",
   "theme": "Theme",
@@ -68,16 +69,40 @@
   "results_lost": "Lost",
   "results_unknown": "No result",
   "results_kd": "Kills per death",
+  "results_kd_short": "K/D",
+  "results_place": "Median place",
+  "results_place_hint": "Your place in your team by score. Half of the battles were better, half worse.",
+
+  "balance_top_title": "Top BR players by team",
+  "balance_squads_title": "Invited squads by team",
+  "balance_note": "which team had more of them",
+  "balance_squads_note": "which team had more players in them, automatic squads are not counted",
+  "balance_more": "More of them in",
+  "balance_mine": "your team",
+  "balance_equal": "equal",
+  "balance_enemy": "enemy team",
+
+  "mine_title": "Your numbers",
+  "mine_note": "per battle, {known} of {all} battles have this data",
+  "mine_average": "Average",
+  "mine_best": "Highest",
+  "mine_total": "Total",
+  "mine_score": "Score",
+  "mine_assists": "Assists",
+  "mine_captures": "Zone captures",
+  "mine_missile_evades": "Missiles evaded",
+  "mine_shell_intercepts": "Projectiles intercepted",
 
   "players_title": "Players by BR",
-  "players_note": "both teams, including you",
-  "players_note_diff": "both teams, including you · difference from your BR",
+  "players_note": "both teams, including you · K/D: kills per death without yours",
+  "players_note_diff": "both teams, including you · difference from your BR · K/D: kills per death without yours",
   "players_mine": "{br} (your BR)",
   "players_count": {
     "one": "{n} player",
     "other": "{n} players"
   },
   "players_avg": "Avg. per battle: {avg}",
+  "players_kd": "K/D {kd}",
 
   "setups_title": "Setups",
   "setups_setup": "Setup",
@@ -112,6 +137,7 @@
   "battles_result": "Result",
   "battles_kills": "Kills",
   "battles_deaths": "Deaths",
+  "battles_place": "Place",
 
   "result_win": "win",
   "result_loss": "loss",

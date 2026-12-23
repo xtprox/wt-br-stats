@@ -47,6 +47,17 @@ class DatabaseTest(DbTestCase):
         [s] = self.db.setups()
         self.assertEqual((s["key"], s["battles"], s["units"][0]["unit"]), (b["setup_key"], 1, "tank_a"))
 
+    def test_numbers_of_the_teams(self):
+        self.db.save_battle(self.battle(players=[
+            fake.player(fake.ME, 31, kills=9, deaths=1, score=500), fake.player("1002", 33, score=900), fake.player("1003", 33, score=500),
+            fake.player("2001", 33, team=2, score=999, kills=2, deaths=1, squad=1, auto_squad=False),
+            fake.player("2002", 31, team=2, kills=1, deaths=4, squad=1, auto_squad=False)]))
+        [b] = self.db.battles()
+        self.assertEqual([b[k] for k in dbmod.TEAM_NUMBERS], [3, 2, 2, 1, 0, 2])
+        self.assertEqual(b["br_kd"], {"12.0": [2, 1], "11.3": [1, 4]})      # without the user
+        self.sql("UPDATE players SET premade = NULL")
+        self.assertIsNone(self.db.battles()[0]["premade_enemy"])
+
     def test_enemy_units(self):
         tank, plane = ("tank_a", "medium_tank"), ("plane_b", "fighter")
         self.db.save_battle(self.battle(players=[
