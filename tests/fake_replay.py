@@ -61,9 +61,11 @@ def encode_blk(tree):
             + _uleb(len(params) // 8) + _uleb(len(pdata)) + pdata + params + b"".join(blocks))
 
 
-def player(uid, rank, team=1, country="ussr", units=(("tank_a", "medium_tank"),), **stats):
-    """rank is the economic rank: BR = rank / 3 + 1, so 31 is 11.3."""
-    return {"id": uid, "rank": rank, "team": team, "country": country, "units": units, "stats": stats}
+def player(uid, rank, team=1, country="ussr", units=(("tank_a", "medium_tank"),), squad=None,
+           auto_squad=True, **stats):
+    """rank is the economic rank: BR = rank / 3 + 1, so 31 is 11.3. Without a squad the player is alone in one."""
+    return {"squad": int(uid) if squad is None else squad, "auto_squad": auto_squad,
+            "id": uid, "rank": rank, "team": team, "country": country, "units": units, "stats": stats}
 
 
 def default_players():
@@ -78,7 +80,7 @@ def results(players, status="success"):
             "player": [{"userId": p["id"], "team": p["team"], **p["stats"]} for p in players],
             "uiScriptsData": {"playersInfo": {"__int_" + p["id"]: {
                 "id": int(p["id"]), "name": "player_" + p["id"], "clanTag": "", "team": p["team"],
-                "country": "country_" + p["country"], "mrank": p["rank"],
+                "country": "country_" + p["country"], "mrank": p["rank"], "squad": p["squad"], "auto_squad": p["auto_squad"],
                 "crafts_info": {"item%d" % i: {"name": name, "type": kind, "mrank": p["rank"] - i, "rank": 7}
                                 for i, (name, kind) in enumerate(p["units"])},
             } for p in players}}}
@@ -88,7 +90,8 @@ def results(players, status="success"):
 
 
 def write(folder, name="#2026.12.18 20.00.00.wrpl", players=None, status="success", block=None, age=3600,
-          level="levels/avg_greece.bin", mission="greece_Dom", session_type=0x20, start=0):
+          level="levels/avg_greece.bin", mission="greece_Dom", session_type=0x20, start=0,
+          replay_format=max(replay.KNOWN_FORMATS)):
     """Write a replay `age` seconds old and return its path. block=b"" means that the battle is still running.
 
     start is the unix time of the battle start, 0 = unknown.
@@ -97,6 +100,7 @@ def write(folder, name="#2026.12.18 20.00.00.wrpl", players=None, status="succes
         block = encode_blk(results(default_players() if players is None else players, status))
     head = bytearray(0x400)
     struct.pack_into("<I", head, 0, replay.MAGIC)
+    struct.pack_into("<I", head, 4, replay_format)
     head[8:8 + len(level)] = level.encode()
     head[0x18C:0x18C + len(mission)] = mission.encode()
     struct.pack_into("<I", head, 0x2AC, len(head) if block else 0)

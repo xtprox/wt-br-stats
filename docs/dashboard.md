@@ -38,6 +38,7 @@ There are no negative values: your own setup is part of the battle, so the battl
 | Element | What it does |
 |---|---|
 | version | version of the app, next to the title. `v0.1.1` is a release, `v0.1.1-3-g0fad7f0` is 3 commits after it, `-dirty` means changed files, `dev` means the version is unknown (no git or tags). After an update restart the app and reload the page to see the new one |
+| replays checked with game | the newest game version whose replays this version of the app was checked with. The replay itself does not hold the game version, only the version of its format. If a new battle has an unknown format version, the app still tries to read it and writes a warning to `wtbr.log` |
 | connected / no connection | whether the app behind the page responds, checked every 5 seconds. With `no connection` the page shows the last loaded data. Start the app again with `run.bat` and the page reconnects by itself |
 | Last file | the last replay file processed |
 | checked | when the replays folder was last checked |
@@ -108,15 +109,29 @@ Shows whether a higher battle BR costs you wins. One row per difference, and the
 | Column | Meaning |
 |---|---|
 | Won, Lost, No result | battles with each outcome and their share of all battles in the row. The bar shows the same shares |
-| Kills per death | all your kills divided by all your deaths. For battles you left early it covers only the time until you left |
+| K/D | kills per death: all your kills divided by all your deaths. For battles you left early it covers only the time until you left |
+| Median place | your place in your team by score: half of the battles were better, half worse. 1 is the best score in the team. For battles you left early it is the place at that moment |
 
 A replay has no result if you left the battle early. Those battles are often lost ones, so a win rate without them would be far too high. That is why the shares are always of all battles: the share of wins is the lowest possible value, and the wins and battles without a result together are the highest possible one.
 
 With few battles the shares jump a lot, so look at the number of battles before drawing conclusions. The Result filter applies here too, with it set the shares say nothing.
 
+### Top BR players by team and Invited squads by team
+
+Did the matchmaker favor one side, and did it matter? Each table splits the battles into three groups: your team had more of these players, both had the same number, or the enemy had more. The columns are the same as in [Results by difference](#results-by-difference).
+
+- **Top BR players**: players whose setup BR is the highest in the battle. You are counted too.
+- **Invited squads**: players in squads they made themselves. Squads the matchmaker put together automatically are not counted. On the scoreboard in the game, invited squads have a filled badge and automatic ones only an outline. Battles saved by older versions of the app are left out if their replays were already gone.
+
+### Your numbers
+
+Your average, highest and total numbers over the battles that match the filters. Only battles where all of them are known are counted, the note above the table says how many: assists, zone captures, evaded missiles and intercepted projectiles were not stored by older versions of the app.
+
 ### Players by BR
 
 Shows how many players had each setup BR, in all battles that match the filters. Both teams are counted, including you. Your BR is green and the others are red, or light and dark blue with the blue colors. Hovering also shows the average number of players per battle.
+
+The last number is the kills per death of the players with that BR, without your own kills and deaths. It shows how much a higher BR helps. On a narrow screen it is only in the tooltip. The replay has no BR of the vehicle used, only of the whole setup.
 
 This tells a real downtier from a battle of equals. With a difference of `0.0` you are top BR either way, but the other players can be anywhere from your BR to 1.0 below it.
 
@@ -133,6 +148,8 @@ One row per setup, the most played first. If the game changed the BR of a setup,
 | Battles | number of battles with this setup |
 | 0.0, +0.3, +0.7, +1.0 | battles with each difference: the number and its share of this setup's battles |
 | Avg. uptier | average difference for this setup |
+| Won | battles won and their share of all battles in the row. The real share can only be higher, see [Results by difference](#results-by-difference) |
+| K/D | kills per death: your kills divided by your deaths |
 | Vehicles | all vehicles in the setup with their BR, highest first. Rows with an older BR of the setup list the vehicles without BRs, only the latest ones are stored |
 
 ## Maps and Enemy nations tables
@@ -168,7 +185,7 @@ One row per battle, newest first by default. Click a column header to sort by it
 | Date | when the battle started. The date in the name of the replay file is later: the game saves the replay after the battle |
 | Map | internal name of the map from the game files |
 | Mode | `ground`, `air` or `naval`, the same as in the filter |
-| Setup | your setup: its own name if you gave it one, otherwise the nation, BR and first three vehicles |
+| Setup | your setup: its own name if you gave it one, otherwise the nation, BR and first three vehicles. Hover over a long name to see all of it |
 | Your BR | BR of your setup |
 | Battle BR | the lowest and the highest setup BR among all players, for example `10.3-11.3`. Sorting uses the highest |
 | Difference | the highest battle BR minus your BR |
@@ -177,10 +194,11 @@ One row per battle, newest first by default. Click a column header to sort by it
 | Result | `win`, `loss`, or `-` if the replay has no result, usually because you left before the end |
 | Kills | your air, ground and naval kills together |
 | Deaths | your deaths |
+| Place | your place in your team by score, out of all players in it |
 
 ### Export CSV
 
-The button above the table saves the battles you see, with the current filters and sorting, to a `.csv` file. It has more columns than the table: the session, mission, all vehicles of the setup, score, time played in seconds and the replay file name. Column names and values are always in English, except for your own setup names and the vehicle names.
+The button above the table saves the battles you see, with the current filters and sorting, to a `.csv` file. It has more columns than the table: the session, mission, all vehicles of the setup, score, assists, zone captures, evaded missiles, intercepted projectiles, top BR players and players in invited squads of each team, time played in seconds, the version of the replay format and the replay file name. Column names and values are always in English, except for your own setup names and the vehicle names.
 
 The file uses commas between columns and a dot in decimal numbers. If Excel puts everything in one column or turns BR values into dates, import the file with Data > From Text/CSV and choose the comma as the delimiter and an English locale.
 

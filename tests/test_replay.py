@@ -71,6 +71,26 @@ class ReplayTest(unittest.TestCase):
                 units = [("unit%d" % i, t) for i, t in enumerate(types)]
                 self.assertEqual(self.read(players=[fake.player(fake.ME, 31, units=units)])["mode"], mode)
 
+    def test_own_numbers(self):
+        b = self.read(replay_format=5, players=[fake.player(fake.ME, 31, assists=3, captureZone=1, missileEvades=4, shellIntgerceptions=2)])
+        self.assertEqual([b[k] for k in ("replay_format", "my_assists", "my_captures", "my_missile_evades", "my_shell_intercepts")],
+                         [5, 3, 1, 4, 2])
+
+    def test_premade_squads(self):
+        def premade(*squads):
+            players = [fake.player(fake.ME if i == 0 else str(2000 + i), 31, team=team, squad=squad, auto_squad=auto)
+                       for i, (team, squad, auto) in enumerate(squads)]
+            return [p["premade"] for p in self.read(players=players)["players"]]
+        self.assertEqual(premade((1, 7, True), (1, 7, True)), [False, False])       # made by the matchmaker
+        self.assertEqual(premade((1, 7, False), (1, 7, False), (2, 8, False)), [True, True, False])     # the last one is alone
+        self.assertEqual(premade((1, 7, False), (2, 7, False)), [False, False])     # the same number in another team
+
+    def test_premade_is_unknown_without_the_squad_fields(self):
+        tree = fake.results(fake.default_players())
+        for p in tree["uiScriptsData"]["playersInfo"].values():
+            del p["auto_squad"]
+        self.assertEqual({p["premade"] for p in self.read(block=fake.encode_blk(tree))["players"]}, {None})
+
     def test_another_account(self):
         b = self.read(my_user_id="2003")
         self.assertEqual((b["my_user_id"], b["my_br"], b["country"]), ("2003", 11.0, "usa"))
@@ -134,4 +154,5 @@ class RealReplaysTest(unittest.TestCase):
                 self.assertIn(b["delta_steps"], range(4))
                 self.assertLessEqual(b["battle_br"] - b["battle_min_br"], 1.01)
                 self.assertIsNotNone(b["start_time"])
+                self.assertIn(b["replay_format"], replay.KNOWN_FORMATS)
         self.assertGreater(read, 0)

@@ -8,7 +8,7 @@ import sys
 import threading
 from pathlib import Path
 
-from . import config, db as dbmod, scanner as scanmod, server, unitnames, version
+from . import config, db as dbmod, replay, scanner as scanmod, server, unitnames, version
 
 
 class LogFile(logging.handlers.RotatingFileHandler):
@@ -75,7 +75,7 @@ def main(argv=None):
                       cfg.host, cfg.port, e)
         return 1
 
-    logging.info("version: %s", app_version)
+    logging.info("version: %s, replays checked with the game version %s", app_version, replay.TESTED_GAME)
     logging.info("replays: %s, every %ds, db: %s", cfg.replays_dir, cfg.scan_interval_sec, cfg.db_path)
     threading.Thread(target=sc.run_forever, daemon=True, name="scanner").start()
     try:

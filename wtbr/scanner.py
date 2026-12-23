@@ -26,6 +26,8 @@ class Scanner:
         self.backup_keep = backup_keep
         self.names_language = names_language    # None = never download vehicle names
         self._names_failed = None               # time of the last failed download
+        self._no_details = set()                # replays that can no longer be read, not tried again until a restart
+        self._new_formats = set()               # already reported
         self._lock = threading.Lock()
 
     def scan_once(self, retry_failed=False):
@@ -69,6 +71,7 @@ class Scanner:
                     log.exception("failed to read %s", e.name)
                     self.db.mark_file(e.name, st.st_size, st.st_mtime, "error", repr(ex))
                     continue
+                self._check_format(b)
                 old_name = self.db.save_battle(b)
                 self.db.mark_file(e.name, st.st_size, st.st_mtime, "ok")
                 if old_name:
@@ -78,6 +81,7 @@ class Scanner:
                 log.info("%s: %s %s, my BR %.1f, battle BR %.1f (%s)", e.name, b["country"], b["mode"],
                          b["my_br"], b["battle_br"], b["delta"])
             self._fill_headers(entries)
+            self._fill_details(entries)
             # only files that still exist: nothing can be done about the deleted ones
             errors = self.db.error_files()
             self.db.set_meta("error_files", str(sum(e.name in errors for e in entries)))
@@ -125,6 +129,33 @@ class Scanner:
                     old_name = self.db.set_header(e.name, session_type, start, replay.local_time(start) if start else None)
                     if old_name:
                         log.info("%s: the same battle as %s, counted once now", e.name, old_name)
+
+    def _fill_details(self, entries):
+        """The same for the numbers inside the results, this needs the whole replay."""
+        missing = self.db.files_without_details()
+        filled = 0
+        for e in entries:
+            if e.name not in missing or e.name in self._no_details:
+                continue
+            try:
+                self.db.set_details(replay.read(e.path, missing[e.name]))
+                filled += 1
+            except OSError as ex:                       # locked or gone for now, the next scan tries again
+                log.warning("cannot open %s: %s", e.name, ex)
+            except sqlite3.Error:
+                raise
+            except Exception as ex:
+                log.warning("no details of the saved battle %s: %r", e.name, ex)
+                self._no_details.add(e.name)
+        if filled:
+            log.info("details added to saved battles: %d", filled)
+
+    def _check_format(self, b):
+        n = b["replay_format"]
+        if n not in replay.KNOWN_FORMATS and n not in self._new_formats:
+            self._new_formats.add(n)
+            log.warning("%s has a new replay format version %d, this app was checked with the game version %s: "
+                        "the numbers may be wrong", b["file"], n, replay.TESTED_GAME)
 
     def run_forever(self):
         while True:
