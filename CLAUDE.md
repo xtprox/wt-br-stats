@@ -21,7 +21,7 @@ Main metric: how much higher the maximum battle BR (the highest setup BR among a
 - Magic `0x1000ACE5` (bytes `e5 ac 00 10`) at address 0.
 - `0x004`: u32 version of the replay format, `replay.KNOWN_FORMATS` (101431 in December 2026, 101345 in November 2025). It did not change between the game versions 2.63.0.26 and 2.63.0.32. The game version itself was not found anywhere in the replay, neither in the header nor as text in the zlib or zstd streams. The game folder has it in `warthunder.yup`.
 - `0x008`: level path, 128 bytes (for example `levels/avg_greece.bin`).
-- `0x008+128+260 = 0x18C`: mission name, 128 bytes (for example `greece_Dom`, `spain_alt_BfD_norespawn`).
+- `0x008+128+260 = 0x18C`: mission name, 128 bytes (for example `greece_Dom`, `spain_alt_BfD_norespawn`). Endings seen in 222 battles: `Dom`, `Conq1`-`Conq4`, `Bttl` (ground), `BfD_norespawn` (air).
 - `0x2AC`: u32 LE, offset of the results block. It is `0` while the battle is running. Such a file is skipped for now (`pending`) and read later. After 6 hours without results it is marked as `skipped`.
 - `0x2D8`: u32 session type, `0x20` = random battle. Stored in `battles.session_type`, not shown on the dashboard yet.
 - `0x38C`: u32 unix time of the battle start (101 of 101 replays: start + `timePlayed` = file mtime, within seconds). Stored in `battles.start_time`. The date in the file name is when the game saved the replay, i.e. after the battle, sometimes by half an hour.

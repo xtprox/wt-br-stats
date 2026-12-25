@@ -8,7 +8,7 @@ What every selector, chart and table column on the dashboard means. Names are gi
 - [Summary tiles](#summary-tiles)
 - [Charts](#charts)
 - [Setups table](#setups-table)
-- [Maps and Enemy nations tables](#maps-and-enemy-nations-tables)
+- [Missions and maps, Enemy nations](#missions-and-maps-enemy-nations)
 - [Vehicles in enemy setups](#vehicles-in-enemy-setups)
 - [Battles table](#battles-table)
 
@@ -89,7 +89,7 @@ Percentages are rounded, so they may not add up to exactly 100%.
 
 Hover over any part of a chart to see the exact numbers, or move through the parts with Tab. Esc hides the numbers.
 
-In the uptier by BR, results, setups, maps and enemy nations tables, rows with fewer than 10 battles are gray: their shares say little.
+In the uptier by BR, results, setups, missions and enemy nations tables, rows with fewer than 10 battles are gray: their shares say little.
 
 ### Distribution: how far the battle BR is above yours
 
@@ -163,15 +163,16 @@ One row per setup, the most played first. If the game changed the BR of a setup,
 | K/D | kills per death: your kills divided by your deaths |
 | Vehicles | all vehicles in the setup with their BR, highest first. Rows with an older BR of the setup list the vehicles without BRs, only the latest ones are stored |
 
-## Maps and Enemy nations tables
+## Missions and maps, Enemy nations
 
-The same numbers as in the setups table, grouped by map and by nation in the enemy team. The rows with the most battles come first. Most maps have only a few battles, so look at the number of battles before drawing conclusions.
+The same numbers as in the setups table, grouped by mission type and by nation in the enemy team. The rows with the most battles come first. Click a mission type to show or hide its maps, the browser remembers the open ones. If all battles have the same type, its maps are always shown. Most maps have only a few battles, so look at the number of battles before drawing conclusions.
 
 An enemy team usually mixes several nations, and a battle counts for each of them. The numbers in the Battles column therefore add up to more than your total.
 
 | Column | Meaning |
 |---|---|
-| Map | internal name of the map from the game files. Variants such as `poland` and `poland_snow` are separate rows |
+| Mission | `Domination`, `Conquest` or `Battle` for ground battles, `Air battle` for air battles without respawns, `Other` for everything else. It is taken from the end of the internal mission name |
+| Map, under its mission | internal name of the map from the game files. Variants such as `poland` and `poland_snow` are separate rows |
 | Nation | a nation that had at least one player in the enemy team |
 | Avg. players | Enemy nations only: how many enemies played this nation on average, in the battles where it was present. A low number means it was usually only a small part of the team |
 

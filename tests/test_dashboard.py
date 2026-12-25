@@ -96,6 +96,14 @@ class DashboardTest(ServerTestCase):
         self.assertEqual(text("more"), "Show more, 50 left")
         self.assertTrue(text("tiles").startswith("250 battles"))        # everything else covers all of them
 
+    def test_maps_are_grouped_by_mission(self):
+        for i, mission in enumerate(("greece_Conq1", "greece_Conq3", "poland_Dom", "x_BfD_norespawn", "Dom_new")):
+            fake.write(self.scanner.replays_dir, "#2026.12.19 14.%02d.00.wrpl" % i, mission=mission)
+        self.scanner.scan_once()
+        maps = self.page()("maps")
+        self.assertEqual(re.findall(r"▸ ([A-Z][a-z ]+?) (\d)", maps), [("Conquest", "2"), ("Domination", "2"), ("Air battle", "1"), ("Other", "1")])
+        self.assertNotIn("greece", maps)        # shown after a click
+
     def test_missed_battles(self):
         self.db.set_meta("missed_battles", '{"from": "2026-12-08 20:00", "to": "2026-12-11 20:00"}')
         self.assertIn("Battles between 2026-12-08 20:00 and 2026-12-11 20:00 may be missing", self.page()("missed"))
