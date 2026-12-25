@@ -69,7 +69,7 @@ On a set of 101 replays: 100 battles read, 1 skipped (no playersInfo).
 All 101 were random battles (`0x20`). Other session types, arcade BR and naval battles are unverified.
 
 ## Tests
-`python -m unittest` in the project folder: standard library only, no network, about 15 seconds. Run it before every commit and add tests together with every change.
+`python -m unittest` in the project folder: standard library only, no network, about 40 seconds. Test modules do not depend on each other (`python -m unittest tests.test_db`), so they can run at the same time. Run it before every commit and add tests together with every change.
 - `tests/fake_replay.py` builds made-up `.wrpl` files (`encode_blk` is the reverse of `blk.py`). Never put real replays or results blocks into the repository, they hold the nicknames and IDs of other players.
 - Set `WTBR_TEST_REPLAYS` to a folder with real replays to also check the parser on them. Do it after every change in `blk.py` or `replay.py`.
 - `tests/test_app.py` checks that all translations have the same keys and placeholders as `en.json` and that the texts used in `index.html` exist.

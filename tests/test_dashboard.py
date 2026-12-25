@@ -1,4 +1,6 @@
 """The dashboard in a real browser, without a window. Skipped if there is no Chrome, Edge or Chromium."""
+import csv
+import io
 import json
 import os
 import re
@@ -54,6 +56,68 @@ class DashboardTest(ServerTestCase):
         render = server.render_page
         with mock.patch.object(server, "render_page", lambda *args: render(*args).replace(b"</body>", script.encode())):
             return json.loads(self.page()("js-result"))
+
+    def test_calculations(self):
+        """Functions of the page on made-up battles, without the database."""
+        result = self.run_js("""
+            const at = (started_at, time_played = 600) => ({started_at, time_played});
+            const place = (...v) => medianPlace(v.map(my_place => ({my_place})));
+            const fight = (my_kills, my_deaths, br_kd = {}) => ({my_kills, my_deaths, my_br: 11.3, br_kd});
+            return {
+              // 89, 90 and 91 minutes after the end of the previous battle, which lasted 10 minutes
+              sessions: withSessions([at("2026-12-18 20:00:00"), at("2026-12-18 21:39:00"), at("2026-12-18 23:19:00"),
+                at("2026-12-19 01:00:00")]).map(b => [b.session, b.session_start]),
+              places: [place(), place(null), place(3), place(5, 1, 2), place(10, 9, null), place(4, 1, 2, 3)],
+              ranges: [[0, 10], [5, 10], [10, 10], [50, 100]].map(([k, n]) => shareRange(k, n)),
+              kd: [kd([fight(3, 2), fight(2, 0)]), kd([fight(3, 0)]), kd([])],
+              peers: [peersKd([fight(9, 9, {"11.3": [3, 4], "12.0": [9, 1]}), fight(9, 9, {"11.0": [9, 1]})]), peersKd([])],
+              axis: [0, 1, 5, 6, 10, 11, 25, 26, 62, 251].map(axisStep),
+              missions: ["greece_Dom", "finland_Conq3", "x_Bttl", "spain_alt_BfD_norespawn", "Dom_new", ""].map(mission => missionType({mission})),
+              mode: [[], ["air", "ground", "ground"]].map(modes => { ALL = modes.map(mode => ({mode})); return defaultMode(); }),
+            };""")
+        first, last = "2026-12-18 20:00:00", "2026-12-19 01:00:00"
+        self.assertEqual(result["sessions"], [[1, first], [1, first], [1, first], [2, last]])
+        self.assertEqual(result["places"], ["-", "-", "3", "2", "9.5", "2.5"])
+        self.assertEqual(result["ranges"], [[0, 28], [24, 76], [72, 100], [40, 60]])
+        self.assertEqual(result["kd"], ["2.50", "-", "-"])
+        self.assertEqual(result["peers"], ["0.75", "-"])
+        self.assertEqual(result["axis"], [1, 1, 1, 2, 2, 5, 5, 10, 20, 100])
+        self.assertEqual(result["missions"], ["dom", "conq", "bttl", "air", "other", "other"])
+        self.assertEqual(result["mode"], ["all", "ground"])
+
+    def test_filters_sorting_and_csv(self):
+        air = [fake.player(fake.ME, 40, units=[('plane, "fast"', "fighter")], kills=7), fake.player("2001", 40, team=2)]
+        day = 1_700_000_000
+        for i, options in enumerate(({"status": "fail"}, {"status": None}, {"players": air})):
+            fake.write(self.scanner.replays_dir, "%d.wrpl" % i, start=day + i * 86400, **options)
+        self.scanner.scan_once()
+        self.db.set_alias(next(s["key"] for s in self.db.setups() if s["mode"] == "air"), "=mine; \u0416")
+        result = self.run_js("""
+            const set = (name, value) => { $("#f-" + name).value = value; $("#f-" + name).dispatchEvent(new Event("change")); };
+            const files = () => sortedBattles(filtered()).map(b => b.file);
+            const out = {mode: $("#f-mode").value, ground: files()};
+            set("result", "loss"); out.loss = files();
+            set("result", "unknown"); out.unknown = files();
+            $("#f-reset").click(); out.reset = files();
+            set("mode", "all"); out.all = files();
+            set("from", ALL.find(b => b.file === "1.wrpl").started_at.slice(0, 10)); out.from = files();
+            set("to", $("#f-from").value); out.fromTo = files();
+            $("#f-reset").click(); set("mode", "all");
+            $('#battles [data-k="my_kills"]').click(); out.kills = sortedBattles(filtered()).map(b => b.my_kills);
+            $('#battles [data-k="my_kills"]').click(); out.killsUp = sortedBattles(filtered()).map(b => b.my_kills);
+            set("mode", "air"); out.csv = battlesCsv(filtered());
+            return out;""")
+        self.assertEqual(result["mode"], "ground")      # the most played one
+        ground = ["#2026.12.18 20.00.00.wrpl", "1.wrpl", "0.wrpl"]      # newest first
+        self.assertEqual((result["ground"], result["reset"]), (ground, ground))
+        self.assertEqual((result["loss"], result["unknown"]), (["0.wrpl"], ["1.wrpl"]))
+        self.assertCountEqual(result["all"], ground + ["2.wrpl"])
+        self.assertCountEqual(result["from"], ["#2026.12.18 20.00.00.wrpl", "1.wrpl", "2.wrpl"])
+        self.assertEqual(result["fromTo"], ["1.wrpl"])
+        self.assertEqual((result["kills"], result["killsUp"]), ([7, 5, 5, 5], [5, 5, 5, 7]))
+        [row] = csv.DictReader(io.StringIO(result["csv"]))
+        self.assertEqual((row["setup_name"], row["vehicles"], row["my_br"], row["difference"], row["kills"], row["replay_file"]),
+                         ("=mine; \u0416", 'plane, "fast"', "14.3", "0.0", "7", "2.wrpl"))
 
     def test_tabs(self):
         self.scanner.scan_once()
