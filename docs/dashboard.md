@@ -191,6 +191,8 @@ The replay holds the whole setup of each player, not which vehicles they used. A
 
 One row per battle, newest first by default. Click a column header to sort by it, click again to reverse the order (or use Tab and Enter). Hover over a row to see the name of its replay file.
 
+The table shows the first 200 battles. **Show more** at its end adds the next 200. After a filter change it starts with 200 again. Sorting always covers all battles that match the filters, not only the ones shown.
+
 | Column | Meaning |
 |---|---|
 | Date | when the battle started. The date in the name of the replay file is later: the game saves the replay after the battle |
@@ -209,7 +211,7 @@ One row per battle, newest first by default. Click a column header to sort by it
 
 ### Export CSV
 
-The button above the table saves the battles you see, with the current filters and sorting, to a `.csv` file. It has more columns than the table: the session, mission, all vehicles of the setup, score, assists, zone captures, evaded missiles, intercepted projectiles, top BR players and players in invited squads of each team, time played in seconds, the version of the replay format and the replay file name. Column names and values are always in English, except for your own setup names and the vehicle names.
+The button above the table saves all battles that match the filters, also the ones not shown yet, in the current order to a `.csv` file. It has more columns than the table: the session, mission, all vehicles of the setup, score, assists, zone captures, evaded missiles, intercepted projectiles, top BR players and players in invited squads of each team, time played in seconds, the version of the replay format and the replay file name. Column names and values are always in English, except for your own setup names and the vehicle names.
 
 The file uses commas between columns and a dot in decimal numbers. If Excel puts everything in one column or turns BR values into dates, import the file with Data > From Text/CSV and choose the comma as the delimiter and an English locale.
 
