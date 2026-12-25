@@ -6,11 +6,11 @@ What every selector, chart and table column on the dashboard means. Names are gi
 - [Header](#header)
 - [Filters](#filters)
 - [Summary tiles](#summary-tiles)
-- [Charts](#charts)
-- [Setups table](#setups-table)
-- [Missions and maps, Enemy nations](#missions-and-maps-enemy-nations)
-- [Vehicles in enemy setups](#vehicles-in-enemy-setups)
-- [Battles table](#battles-table)
+- [Tabs](#tabs)
+- [Overview tab](#overview-tab)
+- [Your setups tab](#your-setups-tab)
+- [Teams tab](#teams-tab)
+- [Battles tab](#battles-tab)
 
 ## Main terms
 
@@ -53,12 +53,11 @@ A message with a red border appears under the header when there is a problem:
 
 - **Cannot open the replays folder**: the folder in `replays_dir` does not exist or is not accessible. Correct it in `config.toml` and restart the app.
 - **Replays could not be read**: the number of replays still in the folder that failed with an error, with the reasons in `wtbr.log`. After a game update this usually means the replay format has changed. Replays the game saved without player setups are not counted, there is nothing to read in them.
-
 - **Battles may be missing**: the game keeps only its last 100 replays. The app found the folder full of new ones and none that it had read before, so the game may have deleted some battles in between. The dates are those of the last replay read before the gap and the oldest one left. They cannot be recovered. **Hide** removes the message in this browser until it happens again.
 
 ## Filters
 
-Filters apply to everything below them: the tiles, all charts and all tables. They work together, so a battle has to match all of them.
+Filters apply to everything below them: the tiles, all charts and all tables on every tab. They work together, so a battle has to match all of them.
 
 | Filter | What it selects |
 |---|---|
@@ -67,7 +66,7 @@ Filters apply to everything below them: the tiles, all charts and all tables. Th
 | Result | `win`, `loss`, or `no result` (usually battles you left before the end) |
 | From, To | battles by start date. Both dates are included |
 | Session | one session, listed by the start time of its first battle, newest first. Only sessions with battles in the selected mode are listed, the number in brackets is how many |
-| Reset | clears all filters and goes back to your most played mode. The chart type and the table sorting stay as they are |
+| Reset | clears all filters and goes back to your most played mode. The open tab, the chart type and the table sorting stay as they are |
 
 The browser remembers the filters too. If the numbers look too low, check whether a filter is still set.
 
@@ -85,11 +84,15 @@ The browser remembers the filters too. If the numbers look too low, check whethe
 
 Percentages are rounded, so they may not add up to exactly 100%.
 
-## Charts
+## Tabs
+
+The charts and tables are on four tabs: **Overview**, **Your setups**, **Teams** and **Battles**. The filters and the summary tiles above them apply to all four. The browser remembers the open tab. With the keyboard, move to the tabs with Tab and between them with the left and right arrows.
 
 Hover over any part of a chart to see the exact numbers, or move through the parts with Tab. Esc hides the numbers.
 
 In the uptier by BR, results, setups, missions and enemy nations tables, rows with fewer than 10 battles are gray: their shares say little.
+
+## Overview tab
 
 ### Distribution: how far the battle BR is above yours
 
@@ -127,28 +130,9 @@ A replay has no result if you left the battle early. Those battles are often los
 
 With few battles the shares jump a lot, so look at the number of battles before drawing conclusions. The Result filter applies here too, with it set the shares say nothing.
 
-### Top BR players by team and Invited squads by team
+## Your setups tab
 
-Did the matchmaker favor one side, and did it matter? Each table splits the battles into three groups: your team had more of these players, both had the same number, or the enemy had more. The columns are the same as in [Results by difference](#results-by-difference).
-
-- **Top BR players**: players whose setup BR is the highest in the battle. You are counted too.
-- **Invited squads**: players in squads they made themselves. Squads the matchmaker put together automatically are not counted. On the scoreboard in the game, invited squads have a filled badge and automatic ones only an outline. Battles saved by older versions of the app are left out if their replays were already gone.
-
-### Your numbers
-
-Your average, highest and total numbers over the battles that match the filters. Only battles where all of them are known are counted, the note above the table says how many: assists, zone captures, evaded missiles and intercepted projectiles were not stored by older versions of the app.
-
-### Players by BR
-
-Shows how many players had each setup BR, in all battles that match the filters. Both teams are counted, including you. Your BR is green, higher ones are red and lower ones gray. With the blue colors, your BR is light blue and higher ones are dark blue. Hovering also shows the average number of players per battle.
-
-The last number is the kills per death of the players with that BR, without your own kills and deaths. It shows how much a higher BR helps. On a narrow screen it is only in the tooltip. The replay has no BR of the vehicle used, only of the whole setup.
-
-This tells a real downtier from a battle of equals. With a difference of `0.0` you are top BR either way, but the other players can be anywhere from your BR to 1.0 below it.
-
-If your BR was not the same in all these battles, the rows show the difference from your BR instead: `+0.3` is one step above you, `-1.0` is a full step of 1.0 below you. This also happens with a single setup if the game changed its BR. Use the date filters to look at one BR only.
-
-## Setups table
+### Setups table
 
 One row per setup, the most played first. If the game changed the BR of a setup, it has a row for each BR you played it at. The numbers cover only the battles that match the filters.
 
@@ -163,20 +147,41 @@ One row per setup, the most played first. If the game changed the BR of a setup,
 | K/D | kills per death: your kills divided by your deaths |
 | Vehicles | all vehicles in the setup with their BR, highest first. Rows with an older BR of the setup list the vehicles without BRs, only the latest ones are stored |
 
-## Missions and maps, Enemy nations
+### Your numbers
 
-The same numbers as in the setups table, grouped by mission type and by nation in the enemy team. The rows with the most battles come first. Click a mission type to show or hide its maps, the browser remembers the open ones. If all battles have the same type, its maps are always shown. Most maps have only a few battles, so look at the number of battles before drawing conclusions.
+Your average, highest and total numbers over the battles that match the filters. Only battles where all of them are known are counted, the note above the table says how many: assists, zone captures, evaded missiles and intercepted projectiles were not stored by older versions of the app.
+
+## Teams tab
+
+### Top BR players by team and Invited squads by team
+
+Did the matchmaker favor one side, and did it matter? Each table splits the battles into three groups: your team had more of these players, both had the same number, or the enemy had more. The columns are the same as in [Results by difference](#results-by-difference).
+
+- **Top BR players**: players whose setup BR is the highest in the battle. You are counted too.
+- **Invited squads**: players in squads they made themselves. Squads the matchmaker put together automatically are not counted. On the scoreboard in the game, invited squads have a filled badge and automatic ones only an outline. Battles saved by older versions of the app are left out if their replays were already gone.
+
+### Players by BR
+
+Shows how many players had each setup BR, in all battles that match the filters. Both teams are counted, including you. Your BR is green, higher ones are red and lower ones gray. With the blue colors, your BR is light blue and higher ones are dark blue. Hovering also shows the average number of players per battle.
+
+The last number is the kills per death of the players with that BR, without your own kills and deaths. It shows how much a higher BR helps. On a narrow screen it is only in the tooltip. The replay has no BR of the vehicle used, only of the whole setup.
+
+This tells a real downtier from a battle of equals. With a difference of `0.0` you are top BR either way, but the other players can be anywhere from your BR to 1.0 below it.
+
+If your BR was not the same in all these battles, the rows show the difference from your BR instead: `+0.3` is one step above you, `-1.0` is a full step of 1.0 below you. This also happens with a single setup if the game changed its BR. Use the date filters to look at one BR only.
+
+### Enemy nations
+
+The same numbers as in the [Setups table](#setups-table), grouped by nation in the enemy team. The nations with the most battles come first.
 
 An enemy team usually mixes several nations, and a battle counts for each of them. The numbers in the Battles column therefore add up to more than your total.
 
 | Column | Meaning |
 |---|---|
-| Mission | `Domination`, `Conquest` or `Battle` for ground battles, `Air battle` for air battles without respawns, `Other` for everything else. It is taken from the end of the internal mission name |
-| Map, under its mission | internal name of the map from the game files. Variants such as `poland` and `poland_snow` are separate rows |
 | Nation | a nation that had at least one player in the enemy team |
-| Avg. players | Enemy nations only: how many enemies played this nation on average, in the battles where it was present. A low number means it was usually only a small part of the team |
+| Avg. players | how many enemies played this nation on average, in the battles where it was present. A low number means it was usually only a small part of the team |
 
-## Vehicles in enemy setups
+### Vehicles in enemy setups
 
 The 50 vehicles that the enemy team had most often in the battles that match the filters. Aircraft in the setups of ground battles are counted too.
 
@@ -188,7 +193,18 @@ The replay holds the whole setup of each player, not which vehicles they used. A
 | Share of battles | the same as a share of all battles that match the filters |
 | Avg. players | how many enemies had it on average, in the battles where it was present |
 
-## Battles table
+## Battles tab
+
+### Missions and maps
+
+The same numbers as in the [Setups table](#setups-table), grouped by mission type. The types with the most battles come first. Click one to show or hide its maps, the browser remembers the open ones. If all battles have the same type, its maps are always shown. Most maps have only a few battles, so look at the number of battles before drawing conclusions.
+
+| Column | Meaning |
+|---|---|
+| Mission | `Domination`, `Conquest` or `Battle` for ground battles, `Air battle` for air battles without respawns, `Other` for everything else. It is taken from the end of the internal mission name |
+| Map, under its mission | internal name of the map from the game files. Variants such as `poland` and `poland_snow` are separate rows |
+
+### Battles table
 
 One row per battle, newest first by default. Click a column header to sort by it, click again to reverse the order (or use Tab and Enter). Hover over a row to see the name of its replay file.
 
@@ -210,13 +226,13 @@ The table shows the first 200 battles. **Show more** at its end adds the next 20
 | Deaths | your deaths |
 | Place | your place in your team by score, out of all players in it |
 
-### Export CSV
+#### Export CSV
 
 The button above the table saves all battles that match the filters, also the ones not shown yet, in the current order to a `.csv` file. It has more columns than the table: the session, mission, all vehicles of the setup, score, assists, zone captures, evaded missiles, intercepted projectiles, top BR players and players in invited squads of each team, time played in seconds, the version of the replay format and the replay file name. Column names and values are always in English, except for your own setup names and the vehicle names.
 
 The file uses commas between columns and a dot in decimal numbers. If Excel puts everything in one column or turns BR values into dates, import the file with Data > From Text/CSV and choose the comma as the delimiter and an English locale.
 
-### Reading "Players above" and "Top BR players"
+#### Reading "Players above" and "Top BR players"
 
 `12 / 32` means that 12 of the 32 players in the battle had a higher setup BR than you. Both teams are counted, so the 12 can include your teammates, and the 32 includes you. `0 / 32` means you were top BR.
 

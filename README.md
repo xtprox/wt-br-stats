@@ -9,7 +9,14 @@ Every few minutes the app checks the replays folder (`.wrpl`), extracts the setu
 - map, mode, result, how many players had a higher BR, your kills, deaths, assists, zone captures and place in the team;
 - setups and statistics of every player in the battle, without nicknames, clans or account IDs (the `players` table).
 
-The dashboard opens at http://localhost:8787/ : a distribution chart (bars or pie), distribution by session, uptier by your BR, results by BR difference and by team balance, your average numbers, a table of setups, the vehicles most common in enemy setups, and a table of battles with filters by mode, setup, dates and session. Every selector, chart and table column is explained in the [dashboard guide](docs/dashboard.md).
+The dashboard opens at http://localhost:8787/ and has four tabs, with filters by mode, setup, result, dates and session for all of them:
+
+- **Overview**: how often you get each BR difference, in total, by session and by your BR, and the results by difference;
+- **Your setups**: a table of your setups and your average numbers;
+- **Teams**: results by team balance, the BRs of the players, enemy nations and the vehicles most common in enemy setups;
+- **Battles**: results by mission type and map, and a table of all battles with CSV export.
+
+Every selector, chart and table column is explained in the [dashboard guide](docs/dashboard.md).
 
 ![](docs/dashboard.png)
 
@@ -17,7 +24,7 @@ The app has no external dependencies, only the Python standard library.
 
 An open dashboard updates by itself within a few seconds of a new battle being saved, keeping the selected filters. New replays are looked for every `scan_interval_sec`.
 
-At the top of the page you can choose the theme (system by default, light or dark) and the color scheme of the BR steps (green to red by default, or blue). The browser remembers both, along with the filters, the chart type and the sorting of the battles table. **Reset** clears the filters.
+At the top of the page you can choose the theme (system by default, light or dark) and the color scheme of the BR steps (green to red by default, or blue). The browser remembers both, along with the filters, the open tab, the chart type and the sorting of the battles table. **Reset** clears the filters.
 
 ## Requirements
 
