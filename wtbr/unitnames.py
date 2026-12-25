@@ -2,13 +2,20 @@
 import csv
 import io
 import logging
+import re
 import time
 import urllib.request
 
 URL = "https://raw.githubusercontent.com/gszabi99/War-Thunder-Datamine/master/lang.vromfs.bin_u/lang/units.csv"
 COLUMNS = {"english": "<English>", "ukrainian": "<Ukrainian>",
            "german": "<German>", "french": "<French>", "polish": "<Polish>"}
+# The game puts icons into some names, for example of captured vehicles; only its own font can show them.
+ICONS = re.compile("[\u22e0\u2400-\u243f\u2580-\u25ff\u2622\ue000-\uf8ff]")
 log = logging.getLogger(__name__)
+
+
+def clean(name):
+    return ICONS.sub("", name).strip() or name
 
 
 def fetch(language="english", timeout=60):

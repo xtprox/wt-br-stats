@@ -79,13 +79,15 @@ The browser remembers the filters too. If the numbers look too low, check whethe
 | average uptier | average difference over all battles. `+0.00` means always top BR, `+1.00` means always a full uptier |
 | won, at least | share of wins in all battles, including those without a result. The real share can only be higher, see [Results by difference](#results-by-difference) |
 
+| your K/D, others at your BR | your kills per death, and the kills per death of the other players of both teams who had your BR in the same battles. It shows how you do against players with equal setups |
+
 Percentages are rounded, so they may not add up to exactly 100%.
 
 ## Charts
 
 Hover over any part of a chart to see the exact numbers, or move through the parts with Tab. Esc hides the numbers.
 
-In the results, setups, maps and enemy nations tables, rows with fewer than 10 battles are gray: their shares say little.
+In the uptier by BR, results, setups, maps and enemy nations tables, rows with fewer than 10 battles are gray: their shares say little.
 
 ### Distribution: how far the battle BR is above yours
 
@@ -102,6 +104,12 @@ Shows how matchmaking changed from one session to the next. Each column is one s
 - The first number under a column is how many battles the session had. Look at it before drawing conclusions: in a session of one battle, one color always fills the whole column.
 - Below it is the date of the session as month.day. With more than 12 sessions, only some of the dates are shown.
 
+### Uptier by your BR
+
+Shows whether some BRs are uptiered more often than others. One row per BR you played at, all setups with that BR together. With the Mode filter set to `all`, each mode has its own rows. The bar shows the shares of the four differences, the other columns are the same as in the [Setups table](#setups-table).
+
+Matchmaking also changes with the day and the players online, so a BR you played only on one or two evenings says little even with 10 or more battles.
+
 ### Results by difference
 
 Shows whether a higher battle BR costs you wins. One row per difference, and the last row is all battles together.
@@ -109,6 +117,7 @@ Shows whether a higher battle BR costs you wins. One row per difference, and the
 | Column | Meaning |
 |---|---|
 | Won, Lost, No result | battles with each outcome and their share of all battles in the row. The bar shows the same shares |
+| Range | how far chance alone can move the share of wins with this many battles (95% interval), also drawn as a thin line on the bar. If the ranges of two rows overlap a lot, the difference between them may be random. It covers only chance, not the wins missing because you left early |
 | K/D | kills per death: all your kills divided by all your deaths. For battles you left early it covers only the time until you left |
 | Median place | your place in your team by score: half of the battles were better, half worse. 1 is the best score in the team. For battles you left early it is the place at that moment |
 
@@ -129,7 +138,7 @@ Your average, highest and total numbers over the battles that match the filters.
 
 ### Players by BR
 
-Shows how many players had each setup BR, in all battles that match the filters. Both teams are counted, including you. Your BR is green and the others are red, or light and dark blue with the blue colors. Hovering also shows the average number of players per battle.
+Shows how many players had each setup BR, in all battles that match the filters. Both teams are counted, including you. Your BR is green, higher ones are red and lower ones gray. With the blue colors, your BR is light blue and higher ones are dark blue. Hovering also shows the average number of players per battle.
 
 The last number is the kills per death of the players with that BR, without your own kills and deaths. It shows how much a higher BR helps. On a narrow screen it is only in the tooltip. The replay has no BR of the vehicle used, only of the whole setup.
 

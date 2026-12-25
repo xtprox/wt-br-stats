@@ -6,9 +6,12 @@ import os
 import re
 import sqlite3
 import threading
+import zlib
 from contextlib import closing, contextmanager
 from datetime import datetime
 from pathlib import Path
+
+from . import unitnames
 
 log = logging.getLogger(__name__)
 
@@ -212,11 +215,13 @@ class Database:
             return {r["key"]: r["value"] for r in c.execute("SELECT key, value FROM meta")}
 
     def version(self):
-        """Changes whenever a battle is saved (ids are never reused), gets its start time or details, or vehicle names are first loaded."""
+        """Changes whenever a battle is saved (ids are never reused), gets its start time or details, vehicle names are first loaded
+        or a setup is renamed."""
         with self.connect() as c:
-            return "%d-%d-%d-%d" % tuple(c.execute("SELECT (SELECT COALESCE(MAX(id), 0) FROM battles), "
+            aliases = [tuple(r) for r in c.execute("SELECT key, alias FROM setups WHERE alias IS NOT NULL ORDER BY key")]
+            return "%d-%d-%d-%d-%08x" % (*c.execute("SELECT (SELECT COALESCE(MAX(id), 0) FROM battles), "
                                                 "(SELECT COUNT(start_time) FROM battles), (SELECT COUNT(replay_format) FROM battles), "
-                                                "(SELECT COUNT(*) FROM unit_names)").fetchone())
+                                                "(SELECT COUNT(*) FROM unit_names)").fetchone(), zlib.crc32(repr(aliases).encode()))
 
     # --- battles -----------------------------------------------------------
     @staticmethod
@@ -346,8 +351,9 @@ class Database:
 
     # --- unit names --------------------------------------------------------
     def unit_names(self):
+        # cleaned here and not when saved, so that it also works for the names already in the database
         with self.connect() as c:
-            return {r["unit"]: r["name"] for r in c.execute("SELECT unit, name FROM unit_names")}
+            return {r["unit"]: unitnames.clean(r["name"]) for r in c.execute("SELECT unit, name FROM unit_names")}
 
     def unnamed_units(self):
         """Vehicles of the user's setups that have no name yet."""
