@@ -94,7 +94,7 @@ tr.few td { color: var(--text-secondary); }
 #conn { font-size: 12px; color: var(--win); white-space: nowrap; }
 #conn::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; }
 #conn.down { color: var(--loss); font-weight: 600; }
-#problem { border-color: var(--loss); border-left-width: 4px; overflow-wrap: anywhere; }
+#problem, #missed { border-color: var(--loss); border-left-width: 4px; overflow-wrap: anywhere; }
 .empty { padding: 30px; text-align: center; color: var(--text-secondary); }
 </style>
 </head>
@@ -120,6 +120,7 @@ tr.few td { color: var(--text-secondary); }
 </header>
 <main>
   <section class="card" id="problem" role="status" hidden></section>
+  <section class="card" id="missed" role="status" hidden><span></span> <button data-i18n="missed_hide"></button></section>
 
   <section class="card filters" data-i18n-label="filters">
     <label><span data-i18n="filter_mode"></span>
@@ -737,6 +738,7 @@ function drawStatus() {
   const m = DATA.meta;
   $("#status").textContent = tr("status", {file: m.last_file || "-", time: m.last_scan || "-"});
   drawProblem(m);
+  drawMissed(m);
   drawConnection();
 }
 
@@ -747,6 +749,18 @@ function drawProblem(m) {
   el.hidden = !text;
   if (el.textContent !== text) el.textContent = text;
 }
+
+// ---- battles the game deleted before they were read: nothing can be done about them, so the message can be hidden ----
+function drawMissed(m) {
+  const el = $("#missed"), span = el.querySelector("span"), show = m.missed_battles && m.missed_battles !== localStorage.getItem("missed_hidden"),
+        text = show ? tr("missed_battles", JSON.parse(m.missed_battles)) : "";
+  el.hidden = !show;
+  if (span.textContent !== text) span.textContent = text;
+}
+$("#missed button").addEventListener("click", () => {
+  localStorage.setItem("missed_hidden", DATA.meta.missed_battles);
+  drawMissed(DATA.meta);
+});
 
 // ---- connection indicator: null until the first answer, then whether the app responds ----
 let online = null;

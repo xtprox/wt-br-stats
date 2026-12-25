@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import shutil
@@ -92,6 +93,33 @@ class ScannerTest(ReplaysTestCase):
         os.mkdir(self.replays)
         self.scanner.scan_once()
         self.assertEqual(self.db.meta()["folder_problem"], "")
+
+    def autosaves(self, *days):
+        """Only these replays are in the folder now, as if the game had deleted the others."""
+        for name in os.listdir(self.replays):
+            os.remove(os.path.join(self.replays, name))
+        for day in days:
+            self.write("#2026.12.%02d 20.00.00.wrpl" % day)
+        self.scanner.scan_once()
+        return self.db.meta().get("missed_battles")
+
+    @mock.patch("wtbr.scanner.AUTOSAVES_FULL", 3)
+    def test_reports_battles_deleted_before_they_were_read(self):
+        self.assertIsNone(self.autosaves(1, 2, 3))              # the first scan: no idea what was there before
+        self.assertIsNone(self.autosaves(3, 4, 5))              # 3 is known, so only older ones were deleted
+        self.assertIsNone(self.autosaves(7, 8))                 # not full: the user deleted them, not the game
+        missed = self.autosaves(11, 12, 13)
+        self.assertEqual(json.loads(missed), {"from": "2026-12-08 20:00", "to": "2026-12-11 20:00"})
+        self.assertEqual(self.autosaves(12, 13, 14), missed)    # stays, the battles are still missing
+        self.assertEqual(self.autosaves(1, 9, 10), missed)      # 1 is known
+        self.assertEqual(self.autosaves(4, 5, 6), missed)       # 4 is known
+
+    @mock.patch("wtbr.scanner.AUTOSAVES_FULL", 2)
+    def test_other_replays_are_not_missed_battles(self):
+        self.write("best battle.wrpl")
+        self.scanner.scan_once()
+        self.assertIsNone(self.autosaves(5, 6))                 # no autosave was read before
+        self.assertIsNone(self.autosaves(2, 3))                 # older than the known ones: a folder from elsewhere
 
     def test_renamed_replay_is_counted_once(self):
         start = 1_700_000_000
