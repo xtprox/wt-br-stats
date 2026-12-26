@@ -292,6 +292,47 @@ class Database:
                           [b[k] for k in DETAILS] + [row["id"]])
                 self._save_players(c, row["id"], b["players"])
 
+    @staticmethod
+    def _enemies(c):
+        """{battle: {nation: players in the enemy team}}"""
+        result = {}
+        for r in c.execute("SELECT p.battle_id, p.country, COUNT(*) AS n FROM battles b "
+                           "JOIN players me ON me.battle_id = b.id AND me.is_me "
+                           "JOIN players p ON p.battle_id = b.id AND p.team <> me.team GROUP BY p.battle_id, p.country"):
+            result.setdefault(r["battle_id"], {})[r["country"]] = r["n"]
+        return result
+
+    @staticmethod
+    def _player_brs(c):
+        """{battle: {BR: players}}, the highest BR first"""
+        result = {}
+        for r in c.execute("SELECT battle_id, br, COUNT(*) AS n FROM players WHERE br IS NOT NULL "
+                           "GROUP BY battle_id, br ORDER BY br DESC"):
+            result.setdefault(r["battle_id"], {})["%.1f" % r["br"]] = r["n"]
+        return result
+
+    @staticmethod
+    def _br_kd(c):
+        """{battle: {BR: [kills, deaths]}} without the user"""
+        result = {}
+        for r in c.execute("SELECT battle_id, br, SUM(kills) AS kills, SUM(deaths) AS deaths FROM players "
+                           "WHERE br IS NOT NULL AND NOT is_me GROUP BY battle_id, br"):
+            result.setdefault(r["battle_id"], {})["%.1f" % r["br"]] = [r["kills"], r["deaths"]]
+        return result
+
+    @staticmethod
+    def _team_numbers(c):
+        """{battle: TEAM_NUMBERS}"""
+        rows = c.execute("SELECT b.id, SUM(p.team = me.team) AS team_size, "
+                         "1 + SUM(p.team = me.team AND p.score > me.score) AS my_place, "
+                         "SUM(p.team = me.team AND p.br = b.battle_br) AS top_mine, "
+                         "SUM(p.team <> me.team AND p.br = b.battle_br) AS top_enemy, "
+                         "CASE WHEN COUNT(p.premade) = COUNT(*) THEN SUM(p.team = me.team AND p.premade) END AS premade_mine, "
+                         "CASE WHEN COUNT(p.premade) = COUNT(*) THEN SUM(p.team <> me.team AND p.premade) END AS premade_enemy "
+                         "FROM battles b JOIN players me ON me.battle_id = b.id AND me.is_me "
+                         "JOIN players p ON p.battle_id = b.id GROUP BY b.id")
+        return {r["id"]: {k: r[k] for k in TEAM_NUMBERS} for r in rows}
+
     def battles(self):
         """All battles, with numbers counted from their players.
 
@@ -299,31 +340,14 @@ class Database:
         "br_kd": [kills, deaths] of the players of each BR without the user, "my_place": place in the own team by score,
         "top_*" and "premade_*": players with the top BR and players in premade squads (None = unknown) in each team.
         """
-        enemies, player_brs, br_kd, teams = {}, {}, {}, {}
+        unknown = dict.fromkeys(TEAM_NUMBERS)
         with self.connect() as c:
-            for r in c.execute("SELECT p.battle_id, p.country, COUNT(*) AS n FROM battles b "
-                               "JOIN players me ON me.battle_id = b.id AND me.is_me "
-                               "JOIN players p ON p.battle_id = b.id AND p.team <> me.team GROUP BY p.battle_id, p.country"):
-                enemies.setdefault(r["battle_id"], {})[r["country"]] = r["n"]
-            for r in c.execute("SELECT battle_id, br, SUM(kills) AS kills, SUM(deaths) AS deaths FROM players "
-                               "WHERE br IS NOT NULL AND NOT is_me GROUP BY battle_id, br"):
-                br_kd.setdefault(r["battle_id"], {})["%.1f" % r["br"]] = [r["kills"], r["deaths"]]
-            for r in c.execute("SELECT b.id, SUM(p.team = me.team) AS team_size, "
-                               "1 + SUM(p.team = me.team AND p.score > me.score) AS my_place, "
-                               "SUM(p.team = me.team AND p.br = b.battle_br) AS top_mine, "
-                               "SUM(p.team <> me.team AND p.br = b.battle_br) AS top_enemy, "
-                               "CASE WHEN COUNT(p.premade) = COUNT(*) THEN SUM(p.team = me.team AND p.premade) END AS premade_mine, "
-                               "CASE WHEN COUNT(p.premade) = COUNT(*) THEN SUM(p.team <> me.team AND p.premade) END AS premade_enemy "
-                               "FROM battles b JOIN players me ON me.battle_id = b.id AND me.is_me "
-                               "JOIN players p ON p.battle_id = b.id GROUP BY b.id"):
-                teams[r["id"]] = {k: r[k] for k in TEAM_NUMBERS}
-            for r in c.execute("SELECT battle_id, br, COUNT(*) AS n FROM players WHERE br IS NOT NULL "
-                               "GROUP BY battle_id, br ORDER BY br DESC"):
-                player_brs.setdefault(r["battle_id"], {})["%.1f" % r["br"]] = r["n"]
-            return [{**dict(r), **teams.get(r["id"], dict.fromkeys(TEAM_NUMBERS)), "br_kd": br_kd.get(r["id"], {}), "enemies": enemies.get(r["id"], {}), "player_brs": player_brs.get(r["id"], {})} for r in c.execute(
-                "SELECT id, file, started_at, level, mission, mode, result, time_played, country, setup_key, my_br, "
-                "battle_br, battle_min_br, delta_steps, delta, players_count, players_above, players_top, my_kills, "
-                "my_deaths, my_score, " + ", ".join(DETAILS) + " FROM battles ORDER BY started_at")]
+            teams, br_kd, enemies, player_brs = self._team_numbers(c), self._br_kd(c), self._enemies(c), self._player_brs(c)
+            rows = c.execute("SELECT id, file, started_at, level, mission, mode, result, time_played, country, setup_key, my_br, "
+                             "battle_br, battle_min_br, delta_steps, delta, players_count, players_above, players_top, my_kills, "
+                             "my_deaths, my_score, " + ", ".join(DETAILS) + " FROM battles ORDER BY started_at")
+            return [{**dict(r), **teams.get(r["id"], unknown), "br_kd": br_kd.get(r["id"], {}),
+                     "enemies": enemies.get(r["id"], {}), "player_brs": player_brs.get(r["id"], {})} for r in rows]
 
     def enemy_units(self):
         """Vehicles in the setups of the enemy team.
