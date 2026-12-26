@@ -140,6 +140,7 @@
 
   "battles_title": "Бої",
   "battles_export": "Експорт CSV",
+  "battles_more": "Показати ще, лишилося {n}",
   "battles_date": "Дата",
   "battles_map": "Карта",
   "battles_mode": "Режим",

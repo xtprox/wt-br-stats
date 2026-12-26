@@ -134,6 +134,7 @@
 
   "battles_title": "Battles",
   "battles_export": "Export CSV",
+  "battles_more": "Show more, {n} left",
   "battles_date": "Date",
   "battles_map": "Map",
   "battles_mode": "Mode",

@@ -86,6 +86,16 @@ class DashboardTest(ServerTestCase):
         self.scanner.scan_once()
         self.assertTrue(self.page()("dist").startswith("0 5 10 15 "))       # for 13 battles, with the one of ServerTestCase
 
+    def test_long_battles_table(self):
+        self.scanner.scan_once()
+        columns = ", ".join(r[1] for r in self.sql("PRAGMA table_info(battles)") if r[1] not in ("id", "file", "start_time"))
+        self.sql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 249) "
+                 "INSERT INTO battles(file, %s) SELECT 'copy ' || i, %s FROM battles, n" % (columns, columns))
+        text = self.page()
+        self.assertEqual(text("battles").count("greece"), 200)
+        self.assertEqual(text("more"), "Show more, 50 left")
+        self.assertTrue(text("tiles").startswith("250 battles"))        # everything else covers all of them
+
     def test_missed_battles(self):
         self.db.set_meta("missed_battles", '{"from": "2026-12-08 20:00", "to": "2026-12-11 20:00"}')
         self.assertIn("Battles between 2026-12-08 20:00 and 2026-12-11 20:00 may be missing", self.page()("missed"))

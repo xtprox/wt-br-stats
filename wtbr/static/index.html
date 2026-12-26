@@ -81,6 +81,8 @@ th button { border: 0; padding: 0; background: none; color: inherit; font-weight
 [data-tip]:focus-visible { outline: 2px solid var(--accent); }
 td.num, th.num { text-align: right; }
 td.wrap { white-space: normal; min-width: 220px; }
+#more { display: block; margin: 12px auto; }
+#more[hidden] { display: none; }
 #battles th, #battles td { padding-inline: 6px; }
 #battles td.setup { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
 .scroll { max-height: 520px; overflow: auto; }
@@ -209,7 +211,7 @@ tr.few td { color: var(--text-secondary); }
 
   <section class="card">
     <div class="chart-head"><h2 data-i18n="battles_title"></h2><button id="export" data-i18n="battles_export"></button></div>
-    <div class="scroll"><table id="battles"></table></div>
+    <div class="scroll"><table id="battles"></table><button id="more" hidden></button></div>
   </section>
 </main>
 <div id="tip" role="tooltip"></div>
@@ -674,6 +676,11 @@ async function saveAlias(inp, error) {
   try { await load(); } catch { poll(); }
 }
 
+// drawing thousands of rows takes long and has to be done again after every filter change
+const BATTLES_STEP = 200;
+let battlesShown = BATTLES_STEP;
+$("#more").addEventListener("click", () => { battlesShown += BATTLES_STEP; drawBattles(filtered()); });
+
 let sortCol = view.sortCol || "started_at", sortDir = view.sortDir || -1;
 function sortedBattles(bs) {
   // setups sort by the label shown in the table, not by the internal key
@@ -687,7 +694,9 @@ function drawBattles(bs) {
   const cols = [["started_at", "battles_date"], ["level", "battles_map"], ["mode", "battles_mode"], ["setup_key", "battles_setup"],
     ["my_br", "battles_my_br", 1], ["battle_br", "battles_battle_br", 1], ["delta_steps", "battles_difference", 1],
     ["players_above", "battles_players_above", 1], ["players_top", "battles_players_top", 1], ["result", "battles_result"], ["my_kills", "battles_kills", 1], ["my_deaths", "battles_deaths", 1], ["my_place", "battles_place", 1]];
-  const rows = sortedBattles(bs);
+  const rows = sortedBattles(bs).slice(0, battlesShown), left = bs.length - rows.length;
+  $("#more").hidden = !left;
+  $("#more").textContent = tr("battles_more", {n: left});
   let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th class="${num ? "num" : ""}"${sortCol === k ? ` aria-sort="${sortDir > 0 ? "ascending" : "descending"}"` : ""}><button data-k="${k}">${t(title)}<span aria-hidden="true">${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</span></button></th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(b => {
     const i = stepIndex(b);
@@ -707,7 +716,7 @@ function drawBattles(bs) {
   }));
 }
 
-// ---- CSV export: the battles in the table, in the same order. Column names and values do not depend on the language ----
+// ---- CSV export: all battles that match the filters, also the ones not shown yet, in the order of the table. Column names and values do not depend on the language ----
 const CSV_COLUMNS = {
   started_at: b => b.started_at, session_start: b => b.session_start, map: b => b.level, mission: b => b.mission, mode: b => b.mode,
   country: b => b.country, setup_id: b => b.setup_key, setup_name: (b, s) => s?.alias, vehicles: (b, s) => s ? s.units.map(u => unitName(u.unit)).join("; ") : "",
@@ -811,11 +820,12 @@ async function pollForever() {
 
 FILTERS.forEach(f => {
   restoreFilter(f);
-  $("#f-" + f).addEventListener("change", e => { saveView({[f]: e.target.value}); if (f === "mode") fillFilters(); render(); });
+  $("#f-" + f).addEventListener("change", e => { saveView({[f]: e.target.value}); battlesShown = BATTLES_STEP; if (f === "mode") fillFilters(); render(); });
 });
 $("#f-reset").addEventListener("click", () => {
   saveView(Object.fromEntries(FILTERS.map(f => [f, ""])));
   FILTERS.forEach(restoreFilter);
+  battlesShown = BATTLES_STEP;
   fillFilters();
   render();
 });
