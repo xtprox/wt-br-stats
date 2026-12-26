@@ -59,7 +59,7 @@ Unpack the archive into a folder you can write to (not `Program Files`) and star
 - Dashboard translations are in `_internal\wtbr\locales`.
 - To update, stop the app and unpack the new version over the old one. The settings and the database are not in the archive, so they stay. Edits to the bundled translations are overwritten.
 - For autostart, put a shortcut to `wtbr.exe` in the startup folder (`Win+R` → `shell:startup`).
-- The exe is not signed, so Windows SmartScreen may warn about it at the first start (**More info** → **Run anyway**).
+- The exe is not signed, so Windows SmartScreen may warn about it at the first start (**More info** → **Run anyway**). See the [code signing policy](#code-signing-policy).
 
 ### Checking a downloaded archive
 
@@ -189,11 +189,26 @@ git tag v0.1.1
 git push <remote> v0.1.1
 ```
 
-GitHub then runs the tests, builds the archive and makes a draft release with the archive, its `.sha256` file and a list of changes (`.github/workflows/build.yml`). Check the draft on the Releases page and publish it. To see the VirusTotal reports first, start the VirusTotal workflow by hand with the tag of the draft. Nobody else sees it before that.
+GitHub then runs the tests, builds the archive and makes a draft release with the archive, its `.sha256` file and a list of changes (`.github/workflows/build.yml`). Check the draft on the Releases page and publish it. Nobody else sees it before that. To see the VirusTotal reports first, start the VirusTotal workflow by hand with the tag of the draft.
 
 Publishing starts the VirusTotal scan (`.github/workflows/virustotal.yml`), which adds links to the reports to the release text. To scan a release again, start the workflow by hand on the Actions page with the tag. It needs a VirusTotal API key in the repository secret `VIRUSTOTAL_API_KEY`.
 
 `build.bat` still builds an archive on your own computer, for example to try a change. The build on GitHub also compiles the PyInstaller bootloader, because some antivirus programs distrust the ready-made one. To do the same, install Visual Studio with C++ and set the environment variable `PYINSTALLER_COMPILE_BOOTLOADER` to `1`. An archive built from other code has a longer name: `0.1.1-3-g0fad7f0` is 3 commits after the tag, `-dirty` means uncommitted changes, and `dev` is built without git or tags.
+
+## Code signing policy
+
+The releases are **not signed yet**. It is planned to sign `wtbr.exe` through the SignPath Foundation program for open source projects, once the project is accepted there. This policy will apply to the signed releases:
+
+- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+- Only releases built by GitHub Actions from the source code in this repository are signed, and each one is approved by hand.
+- Committers and reviewers: [xtprox](https://github.com/xtprox). Changes proposed by anyone else are reviewed before they are merged.
+- Approvers: [xtprox](https://github.com/xtprox).
+
+### Privacy policy
+
+The app does not collect any data about you or send your battles, account ID or settings anywhere. Everything it reads from the replays stays in the database on your computer.
+
+It makes only one kind of request to the internet: it downloads the list of vehicle names from the War-Thunder-Datamine repository on GitHub, by itself when one of your setups has a vehicle without a name (see [Running from source](#running-from-source)) and when you run the `names` command. The request holds no data about you or your battles, but like any web server GitHub sees your IP address, see the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). To turn the automatic download off, set `names_language = ''` in `config.toml`. The tables then show internal identifiers for vehicles without a name.
 
 ## Structure
 
