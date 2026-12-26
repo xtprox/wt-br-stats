@@ -80,6 +80,12 @@ class DashboardTest(ServerTestCase):
         # others at your BR: 13 kills and 26 deaths of the teammates, 9 * 3 and 3 of the enemies in the battles of equals
         self.assertIn("2.93 your K/D, others at your BR: 1.38", text("tiles"))
 
+    def test_round_axis_numbers(self):
+        for i in range(12):
+            fake.write(self.scanner.replays_dir, "#2026.12.19 14.%02d.00.wrpl" % i)
+        self.scanner.scan_once()
+        self.assertTrue(self.page()("dist").startswith("0 5 10 15 "))       # for 13 battles, with the one of ServerTestCase
+
     def test_missed_battles(self):
         self.db.set_meta("missed_battles", '{"from": "2026-12-08 20:00", "to": "2026-12-11 20:00"}')
         self.assertIn("Battles between 2026-12-08 20:00 and 2026-12-11 20:00 may be missing", self.page()("missed"))

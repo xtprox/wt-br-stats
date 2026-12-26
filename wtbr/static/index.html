@@ -371,17 +371,23 @@ function distTip(bs, i, v) {
   return `${html}<br>${t("dist_players_top", {avg: top.toFixed(1)})}`;
 }
 
+// distance between grid lines: 1, 2 or 5, 10, 20, 50 and so on, for at most 5 steps up to max
+function axisStep(max) {
+  for (let unit = 1; ; unit *= 10)
+    for (const k of [1, 2, 5]) if (max <= 5 * k * unit) return k * unit;
+}
+
 function drawDist(bs) {
   const el = $("#dist"), c = counts(bs), n = bs.length, col = COLORS();
   if (!n) { el.innerHTML = '<div class="empty">' + t("no_battles") + '</div>'; return; }
   if (chartKind === "bar") {
     const W = 460, H = 260, pl = 34, pr = 10, pt = 22, pb = 40, iw = W - pl - pr, ih = H - pt - pb;
-    const max = Math.max(...c), nice = Math.max(1, Math.ceil(max / 5) * 5 || 1), slot = iw / 4, bw = Math.min(64, slot * 0.6);
+    const max = Math.max(...c), step = axisStep(max), nice = Math.ceil(max / step) * step, slot = iw / 4, bw = Math.min(64, slot * 0.6);
     let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t("dist_label")}">`;
-    for (let k = 0; k <= 5; k++) {
-      const v = nice * k / 5, y = pt + ih - ih * v / nice;
+    for (let v = 0; v <= nice; v += step) {
+      const y = pt + ih - ih * v / nice;
       s += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--grid)"/>`;
-      s += `<text x="${pl - 6}" y="${y + 4}" text-anchor="end">${Math.round(v)}</text>`;
+      s += `<text x="${pl - 6}" y="${y + 4}" text-anchor="end">${v}</text>`;
     }
     c.forEach((v, i) => {
       const x = pl + slot * i + (slot - bw) / 2, h = ih * v / nice, y = pt + ih - h, r = Math.min(4, h / 2);
@@ -447,11 +453,11 @@ function drawSessions(bs) {
       s += `<path class="mark" fill="${col[o.i]}" d="M${x},${yy + hh} V${yy + r} Q${x},${yy} ${x + r},${yy} H${x + bw - r} Q${x + bw},${yy} ${x + bw},${yy + r} V${yy + hh} Z"/>`;
       y -= h;
     });
-    s += `</g><text x="${pl + slot * k + slot / 2}" y="${pt + ih + 14}" text-anchor="middle">${n}</text>`;
+    s += `</g><text x="${pl + slot * k + slot / 2}" y="${pt + ih + 18}" text-anchor="middle">${n}</text>`;
     if (ids.length <= 12 || k % Math.ceil(ids.length / 12) === 0)
-      s += `<text x="${pl + slot * k + slot / 2}" y="${pt + ih + 30}" text-anchor="middle">${g[0].started_at.slice(5, 10).replace("-", ".")}</text>`;
+      s += `<text x="${pl + slot * k + slot / 2}" y="${pt + ih + 34}" text-anchor="middle">${g[0].started_at.slice(5, 10).replace("-", ".")}</text>`;
   });
-  s += `<text x="${pl - 6}" y="${pt + ih + 14}" text-anchor="end">${t("chart_battles")}</text></svg>`;
+  s += `<text x="${pl - 6}" y="${pt + ih + 18}" text-anchor="end">${t("chart_battles")}</text></svg>`;
   el.innerHTML = s;
   bindChartTips(el);
   $("#legend").innerHTML = STEP_TEXT.map((s, i) => `<span>${swatch(i)}${esc(s)}</span>`).join("");
