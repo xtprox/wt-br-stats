@@ -72,6 +72,12 @@ $zip = "wtbr-<version>-windows-amd64.zip"
 
 It has to print `True`. On Linux: `sha256sum -c <file>.sha256`.
 
+The checksum only shows that the download is intact. Releases after 1.0.1 also have an [attestation](https://docs.github.com/en/actions/concepts/security/artifact-attestations), a signed record that GitHub Actions built this exact archive from the code in this repository, and not somebody on their own computer. To check it, install the [GitHub command line tool](https://cli.github.com/), sign in with `gh auth login` and run:
+
+```powershell
+gh attestation verify wtbr-<version>-windows-amd64.zip --repo xtprox/wt-br-stats
+```
+
 New releases are also sent to [VirusTotal](https://www.virustotal.com/), with links to the reports in the text of the release. A few antivirus programs may report unsigned programs made with PyInstaller by mistake.
 
 ## Running from source
@@ -190,7 +196,7 @@ git tag v0.1.1
 git push <remote> v0.1.1
 ```
 
-GitHub then runs the tests, builds the archive and makes a draft release with the archive, its `.sha256` file and a list of changes (`.github/workflows/build.yml`). Check the draft on the Releases page and publish it. Nobody else sees it before that. To see the VirusTotal reports first, start the VirusTotal workflow by hand with the tag of the draft.
+GitHub then runs the tests, builds the archive, attests it and makes a draft release with the archive, its `.sha256` file and a list of changes (`.github/workflows/build.yml`). Check the draft on the Releases page and publish it. Nobody else sees it before that. To see the VirusTotal reports first, start the VirusTotal workflow by hand with the tag of the draft.
 
 Publishing starts the VirusTotal scan (`.github/workflows/virustotal.yml`), which adds links to the reports to the release text. To scan a release again, start the workflow by hand on the Actions page with the tag. It needs a VirusTotal API key in the repository secret `VIRUSTOTAL_API_KEY`.
 
