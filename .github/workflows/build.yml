@@ -1,7 +1,8 @@
 name: Build
 
 # Pull requests and main: only checks that wtbr.exe can be built.
-# A tag such as v1.0.1: also makes a draft release with the archive and its checksum, to be published by hand.
+# A tag such as v1.0.1: also makes a draft release with the archive and its checksum, to be published by hand,
+# and an attestation: a signed record that this workflow built the archive from this repository.
 on:
   pull_request:
   push:
@@ -49,11 +50,17 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      id-token: write         # these two are for the attestation
+      attestations: write
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: release
           path: dist
+      # before the release, so that there is never a release without it
+      - uses: actions/attest@v4
+        with:
+          subject-path: dist/*.zip
       - name: Make a draft release
         shell: bash
         env:
