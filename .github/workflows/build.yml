@@ -27,6 +27,8 @@ jobs:
         if: github.ref_type == 'tag'
         run: python -m unittest
       - run: python build_exe.py
+        env:
+          PYINSTALLER_COMPILE_BOOTLOADER: 1     # fewer false positives of antivirus programs, see build_exe.py
       - name: Check the checksum file
         shell: bash
         working-directory: dist

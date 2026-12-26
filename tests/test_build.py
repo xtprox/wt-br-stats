@@ -51,6 +51,29 @@ class VersionTest(DbTestCase):
             self.assertEqual(version.current(), "0.1.1")
 
 
+class ExeTest(DbTestCase):
+    def test_version_info(self):
+        for app_version, numbers in (("0.1.1", "(0, 1, 1, 0)"), ("1.2.3-4-g0fad7f0-dirty", "(1, 2, 3, 0)"),
+                                     ("dev", "(0, 0, 0, 0)")):
+            with self.subTest(app_version):
+                text = build_exe.version_info(app_version)
+                compile(text, "version_info", "eval")       # PyInstaller runs it as Python code
+                self.assertIn("filevers=%s, prodvers=%s" % (numbers, numbers), text)
+                self.assertIn("StringStruct('ProductVersion', %r)" % app_version, text)
+
+    def pip_options(self, env):
+        with mock.patch("venv.create"), mock.patch("builtins.print"), mock.patch("subprocess.run") as run, \
+                mock.patch.dict("os.environ", env):
+            if not env:
+                build_exe.os.environ.pop("PYINSTALLER_COMPILE_BOOTLOADER", None)
+            build_exe.build_python(Path(self.dir))
+        return run.call_args.args[0]
+
+    def test_bootloader_is_compiled_only_on_request(self):
+        self.assertNotIn("--no-binary=pyinstaller", self.pip_options({}))
+        self.assertIn("--no-binary=pyinstaller", self.pip_options({"PYINSTALLER_COMPILE_BOOTLOADER": "1"}))
+
+
 class ChecksumTest(DbTestCase):
     def test_checksum_file(self):
         archive = Path(self.dir, "wtbr-0.1.1-windows-amd64.zip")
