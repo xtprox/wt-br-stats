@@ -49,10 +49,12 @@ There are no negative values: your own setup is part of the battle, so the battl
 
 The browser remembers the language, theme and colors.
 
-A message with a red border appears under the header when the last check had a problem:
+A message with a red border appears under the header when there is a problem:
 
 - **Cannot open the replays folder**: the folder in `replays_dir` does not exist or is not accessible. Correct it in `config.toml` and restart the app.
 - **Replays could not be read**: the number of replays still in the folder that failed with an error, with the reasons in `wtbr.log`. After a game update this usually means the replay format has changed. Replays the game saved without player setups are not counted, there is nothing to read in them.
+
+- **Battles may be missing**: the game keeps only its last 100 replays. The app found the folder full of new ones and none that it had read before, so the game may have deleted some battles in between. The dates are those of the last replay read before the gap and the oldest one left. They cannot be recovered. **Hide** removes the message in this browser until it happens again.
 
 ## Filters
 

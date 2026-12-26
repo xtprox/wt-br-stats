@@ -19,6 +19,8 @@
     "one": "{n} replay could not be read, the reason is in the log. If a game update changed the replay format, update the app, restart it and run: python -m wtbr rescan. Do it before the game deletes the replay.",
     "other": "{n} replays could not be read, the reason is in the log. If a game update changed the replay format, update the app, restart it and run: python -m wtbr rescan. Do it before the game deletes the replays."
   },
+  "missed_battles": "Battles between {from} and {to} may be missing. The game keeps only the last 100 replays and may have deleted some before the app read them. To avoid this, let the app start automatically or run it at least once every 100 battles.",
+  "missed_hide": "Hide",
 
   "filters": "Filters",
   "filter_mode": "Mode",

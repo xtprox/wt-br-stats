@@ -201,6 +201,10 @@ class Database:
                                   "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                                   [("last_file", name), ("last_file_mtime", str(mtime))])
 
+    def file_names(self):
+        with self.connect() as c:
+            return {r["name"] for r in c.execute("SELECT name FROM files")}
+
     def error_files(self):
         with self.connect() as c:
             return {r["name"] for r in c.execute("SELECT name FROM files WHERE status = 'error'")}

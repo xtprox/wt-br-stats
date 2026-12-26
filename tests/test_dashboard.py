@@ -80,8 +80,13 @@ class DashboardTest(ServerTestCase):
         # others at your BR: 13 kills and 26 deaths of the teammates, 9 * 3 and 3 of the enemies in the battles of equals
         self.assertIn("2.93 your K/D, others at your BR: 1.38", text("tiles"))
 
+    def test_missed_battles(self):
+        self.db.set_meta("missed_battles", '{"from": "2026-12-08 20:00", "to": "2026-12-11 20:00"}')
+        self.assertIn("Battles between 2026-12-08 20:00 and 2026-12-11 20:00 may be missing", self.page()("missed"))
+
     def test_without_battles(self):
         text = self.page()
         self.assertIn("connected", text("conn"))
+        self.assertEqual("Hide", text("missed"))        # hidden, there is only the button
         self.assertIn("No battles", text("results"))
         self.assertIn("No battles", text("by-br"))

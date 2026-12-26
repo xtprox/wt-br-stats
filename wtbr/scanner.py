@@ -1,6 +1,8 @@
 """Periodic scan of the replays folder."""
+import json
 import logging
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -13,6 +15,9 @@ GIVE_UP_AFTER_SEC = 6 * 3600   # a replay without results this old is not going 
 # Pauses between downloads of vehicle names: the datamine may not have a new vehicle yet, or never get it
 NAMES_PAUSE_SEC = 24 * 3600
 NAMES_RETRY_SEC = 3600          # after a failed download
+# The game keeps the last 100 replays it saved itself and deletes the oldest first. Renamed ones are not counted.
+AUTOSAVE = re.compile(r"#(\d{4})\.(\d\d)\.(\d\d) (\d\d)\.(\d\d)\.\d\d\.wrpl")
+AUTOSAVES_FULL = 90             # a little less than 100: the user may have deleted or renamed a few since
 
 
 class Scanner:
@@ -44,6 +49,7 @@ class Scanner:
                 return 0
             self.db.set_meta("folder_problem", "")
             entries.sort(key=lambda e: (e.stat().st_mtime, e.name))
+            self._check_missed(entries)
             for e in entries:
                 st = e.stat()
                 known = self.db.file_state(e.name)
@@ -149,6 +155,22 @@ class Scanner:
                 self._no_details.add(e.name)
         if filled:
             log.info("details added to saved battles: %d", filled)
+
+    def _check_missed(self, entries):
+        """Remember the period from which the game may have deleted replays before they were read.
+
+        One known replay in the folder is enough to rule it out: all the deleted ones are older than that one.
+        """
+        names = sorted(e.name for e in entries if AUTOSAVE.fullmatch(e.name))
+        known = self.db.file_names()
+        if len(names) < AUTOSAVES_FULL or not known.isdisjoint(names):
+            return
+        last = max(filter(AUTOSAVE.fullmatch, known), default=None)     # the names sort by time
+        if last is None or last > names[0]:     # a new database, or the folder of another computer
+            return
+        start, end = ("%s-%s-%s %s:%s" % AUTOSAVE.fullmatch(n).groups() for n in (last, names[0]))
+        self.db.set_meta("missed_battles", json.dumps({"from": start, "to": end}))
+        log.warning("battles between %s and %s may be missing: the game keeps only the last 100 replays", start, end)
 
     def _check_format(self, b):
         n = b["replay_format"]
