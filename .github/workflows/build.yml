@@ -1,0 +1,26 @@
+name: Build
+
+# only checks that wtbr.exe can be built, the release archive is built and attached by hand (see README.md)
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - run: python build_exe.py
+      - name: Check the checksum file
+        shell: bash
+        working-directory: dist
+        run: sha256sum -c ./*.sha256

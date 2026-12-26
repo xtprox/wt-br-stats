@@ -1,0 +1,62 @@
+name: VirusTotal
+
+# Sends the archives of a release and the wtbr.exe in them to VirusTotal and adds links to the reports to the release
+# text. Detections do not fail the run: unsigned PyInstaller programs sometimes get false positives.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of a published release, for example v1.0.0
+        required: true
+
+permissions:
+  contents: write     # to edit the release text
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Scan the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          if [ -z "$VIRUSTOTAL_API_KEY" ]; then
+            echo "::error::The repository secret VIRUSTOTAL_API_KEY is missing"
+            exit 1
+          fi
+          mkdir files
+          # fails if the release has no archive: attach it and run this workflow by hand
+          gh release download "$TAG" --pattern '*.zip' --dir files
+
+          scan() {    # file, name in the release text
+            curl --silent --show-error --fail-with-body --retry 3 --output answer.json \
+              --header "x-apikey: $VIRUSTOTAL_API_KEY" --form "file=@$1" \
+              https://www.virustotal.com/api/v3/files || { cat answer.json; return 1; }
+            hash=$(sha256sum "$1" | cut -d ' ' -f 1)
+            echo "- [$2](https://www.virustotal.com/gui/file/$hash)" >> links.md
+          }
+          for archive in files/*.zip; do
+            name=$(basename "$archive")
+            unzip -q -j "$archive" wtbr/wtbr.exe -d "exe-$name"
+            scan "$archive" "$name"
+            scan "exe-$name/wtbr.exe" "wtbr.exe from $name"
+          done
+
+          # a repeated run replaces the links of the previous one
+          gh release view "$TAG" --json body --jq .body | tr -d '\r' \
+            | sed '/^<!-- virustotal -->$/,/^<!-- \/virustotal -->$/d' > notes.md
+          {
+            echo '<!-- virustotal -->'
+            echo '## VirusTotal reports'
+            echo
+            cat links.md
+            echo '<!-- /virustotal -->'
+          } >> notes.md
+          gh release edit "$TAG" --notes-file notes.md
+          cat links.md >> "$GITHUB_STEP_SUMMARY"
