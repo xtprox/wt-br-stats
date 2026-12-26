@@ -18,6 +18,9 @@ ROOT = _root()
 PATH_HINT = r"Windows paths need single quotes, for example: db_path = 'D:\Games\wtbr.sqlite'"
 
 
+KINDS = {int: "a whole number", str: "text", bool: "true or false"}
+
+
 class ConfigError(ValueError):
     """config.toml cannot be used; the message is meant for the user."""
 
@@ -35,6 +38,8 @@ class Config:
     scan_interval_sec: int = 150
     host: str = "127.0.0.1"
     port: int = 8787
+    # in the exe, which is started by a double click; field() because "frozen" is looked up for every new Config
+    open_browser: bool = field(default_factory=lambda: bool(getattr(sys, "frozen", False)))
     db_path: str = str(ROOT / "wtbr.sqlite")
     backup_dir: str = ""            # empty = next to the database
     backup_keep: int = 7            # how many daily copies to keep, 0 = no daily copies
@@ -55,11 +60,11 @@ def _apply(cfg, path, data):
             continue
         kind = type(getattr(cfg, k))
         try:
-            if isinstance(v, (bool, list, dict)):
+            if isinstance(v, (list, dict)) or isinstance(v, bool) != (kind is bool):
                 raise ValueError
             setattr(cfg, k, kind(v))
         except (ValueError, OverflowError):     # int("abc"), int(inf)
-            raise ConfigError("%s: %s must be %s, not %r" % (path, k, "a whole number" if kind is int else "text", v)) from None
+            raise ConfigError("%s: %s must be %s, not %r" % (path, k, KINDS[kind], v)) from None
     if cfg.scan_interval_sec < 1:
         raise ConfigError("%s: scan_interval_sec must be at least 1, not %d" % (path, cfg.scan_interval_sec))
     if not 1 <= cfg.port <= 65535:

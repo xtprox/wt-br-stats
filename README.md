@@ -52,13 +52,13 @@ cd wt-br-stats
 
 This needs Windows, Python 3.11 or newer and internet access. The script installs [PyInstaller](https://pyinstaller.org/) from `requirements.txt` into a temporary virtual environment, which is removed after the build (your own Python is not changed), and creates `dist/wtbr-<version>-windows-amd64.zip` and its checksum, `wtbr-<version>-windows-amd64.zip.sha256`. The version comes from the latest git tag, see [Releases](#releases). You can also double-click `build.bat`, or run `python build_exe.py`, which does the same without waiting for a key at the end.
 
-Unpack the archive into a folder you can write to (not `Program Files`) and start `wtbr.exe`. Then open http://localhost:8787/ . Closing the console window stops the app.
+Unpack the archive into a folder you can write to (not `Program Files`) and start `wtbr.exe`. The dashboard, http://localhost:8787/ , opens in your browser. Closing the console window stops the app.
 
 - `config.toml`, the database and the log are kept next to `wtbr.exe`. To change the defaults, copy `config.example.toml` to `config.toml` in the same folder.
 - The commands are the same as below, with `wtbr.exe` instead of `python -m wtbr`, for example `wtbr.exe rescan`.
 - Dashboard translations are in `_internal\wtbr\locales`.
 - To update, stop the app and unpack the new version over the old one. The settings and the database are not in the archive, so they stay. Edits to the bundled translations are overwritten.
-- For autostart, put a shortcut to `wtbr.exe` in the startup folder (`Win+R` → `shell:startup`).
+- For autostart, put a shortcut to `wtbr.exe` in the startup folder (`Win+R` → `shell:startup`). To keep the browser from opening every time, set `open_browser = false` in `config.toml`.
 - The exe is not signed, so Windows SmartScreen may warn about it at the first start (**More info** → **Run anyway**). See the [code signing policy](#code-signing-policy).
 
 ### Checking a downloaded archive
@@ -131,6 +131,7 @@ All keys in `config.toml` are optional, see `config.example.toml`. Write Windows
 | `replays_dir` | `%LOCALAPPDATA%\WarThunder\Replays` | replays folder |
 | `scan_interval_sec` | `150` | how often to check the folder |
 | `host`, `port` | `127.0.0.1`, `8787` | dashboard address |
+| `open_browser` | `true` for `wtbr.exe`, `false` from source | open the dashboard in the browser at startup |
 | `db_path` | `wtbr.sqlite` | SQLite database |
 | `log_file` | `wtbr.log` | log file |
 | `backup_dir` | next to the database | folder for daily database copies |

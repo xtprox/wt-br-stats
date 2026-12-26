@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import sys
+import threading
 from pathlib import Path
 from unittest import mock
 
@@ -44,11 +45,19 @@ class ConfigTest(DbTestCase):
         for text, message in (('port = "abc"', "port must be a whole number, not 'abc'"), ("port = 0", "from 1 to 65535"),
                               ("port = 70000", "from 1 to 65535"), ("scan_interval_sec = 0", "at least 1"),
                               ("scan_interval_sec = inf", "whole number"), ("backup_keep = true", "whole number"),
-                              ("host = ['a']", "host must be text")):
+                              ("host = ['a']", "host must be text"),
+                              ("open_browser = 1", "open_browser must be true or false"),
+                              ('open_browser = "false"', "true or false")):
             with self.subTest(text), self.assertRaisesRegex(config.ConfigError, message):
                 self.load(text)
         cfg = self.load('port = "1234"\nmy_user_id = 42')       # the meaning is clear, so these are accepted
         self.assertEqual((cfg.port, cfg.my_user_id), (1234, "42"))
+
+    def test_browser_opens_by_default_only_in_the_exe(self):
+        self.assertIs(self.load("").open_browser, False)
+        with mock.patch.object(sys, "frozen", True, create=True):
+            self.assertIs(self.load("").open_browser, True)
+            self.assertIs(self.load("open_browser = false").open_browser, False)
 
     def test_copies_go_next_to_the_database(self):
         self.assertEqual(self.load("db_path = '%s'" % self.path).backup_dir, self.dir)
@@ -112,6 +121,26 @@ class CommandTest(DbTestCase):
         self.sql("UPDATE files SET status = 'error'")
         self.assertEqual(self.run_app("scan"), (None, "new battles: 0"))
         self.assertEqual(self.run_app("rescan"), (None, "new battles: 1"))
+
+    def test_run_opens_the_browser_only_if_asked(self):
+        for value, calls in (("true", [mock.call("http://localhost:1234/")]), ("false", [])):
+            opened = threading.Event()
+            httpd = mock.Mock(server_address=("127.0.0.1", 1234))
+            # serve_forever returns at once here, so wait for the browser thread first
+            httpd.serve_forever.side_effect = lambda: opened.wait(5 if calls else 0.2)
+            with self.subTest(value), mock.patch("wtbr.server.create", return_value=httpd), \
+                    mock.patch("wtbr.scanner.Scanner.run_forever"), \
+                    mock.patch("webbrowser.open", side_effect=lambda url: opened.set() or True) as browser:
+                self.assertEqual(self.run_app("run", config="open_browser = %s\n" % value), (None, ""))
+                self.assertEqual(browser.mock_calls, calls)
+
+    def test_no_browser_is_not_an_error(self):
+        for result in ({"return_value": False}, {"side_effect": OSError("no browser")}):
+            with self.subTest(result), mock.patch("webbrowser.open", **result), self.assertLogs(level="WARNING") as logs:
+                logging.disable(logging.NOTSET)
+                self.addCleanup(logging.disable, logging.CRITICAL)
+                app.open_dashboard("http://localhost:1234/")
+            self.assertIn("cannot open the browser", logs.output[0])
 
     def test_unknown_key_is_logged(self):
         logging.disable(logging.NOTSET)
