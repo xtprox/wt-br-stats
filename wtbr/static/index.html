@@ -59,6 +59,13 @@ button:hover { border-color: var(--accent); }
 @media (max-width: 900px) { .row2 { grid-template-columns: 1fr; } }
 .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .chart-head h2 { margin: 0; }
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.panel[hidden] { display: none; }
+.panel > * { min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 10px; color: var(--text-secondary); }
+.tabs button:hover { color: var(--text-primary); }
+.tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--text-primary); font-weight: 600; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(600px, 100%), 1fr)); gap: 16px; }
 .pair > * { min-width: 0; }
 .pair th, .pair td { padding-inline: 5px; }
@@ -77,7 +84,7 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { font-size: 12px; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
 th button, .fold { border: 0; padding: 0; background: none; color: inherit; font-weight: inherit; }
-.pair td.sub { padding-left: 22px; }
+td.sub { padding-left: 22px; }
 [data-tip]:focus:not(:focus-visible) { outline: none; }
 [data-tip]:focus-visible { outline: 2px solid var(--accent); }
 td.num, th.num { text-align: right; }
@@ -141,6 +148,14 @@ tr.few td { color: var(--text-secondary); }
 
   <section class="tiles" id="tiles"></section>
 
+  <div class="tabs" role="tablist" data-i18n-label="tabs">
+    <button role="tab" id="tab-overview" aria-controls="panel-overview" data-i18n="tab_overview"></button>
+    <button role="tab" id="tab-setups" aria-controls="panel-setups" data-i18n="tab_setups"></button>
+    <button role="tab" id="tab-teams" aria-controls="panel-teams" data-i18n="tab_teams"></button>
+    <button role="tab" id="tab-battles" aria-controls="panel-battles" data-i18n="tab_battles"></button>
+  </div>
+
+  <div class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
   <section class="row2">
     <div class="card">
       <div class="chart-head">
@@ -167,7 +182,21 @@ tr.few td { color: var(--text-secondary); }
     <div class="chart-head"><h2 data-i18n="results_title"></h2><span class="muted" data-i18n="results_note"></span></div>
     <div class="scroll"><table id="results"></table></div>
   </section>
+  </div>
 
+  <div class="panel" id="panel-setups" role="tabpanel" aria-labelledby="tab-setups">
+  <section class="card">
+    <h2 data-i18n="setups_title"></h2>
+    <div class="scroll"><table id="setups"></table></div>
+  </section>
+
+  <section class="card">
+    <div class="chart-head"><h2 data-i18n="mine_title"></h2><span class="muted" id="mine-note"></span></div>
+    <div class="scroll"><table id="mine"></table></div>
+  </section>
+  </div>
+
+  <div class="panel" id="panel-teams" role="tabpanel" aria-labelledby="tab-teams">
   <section class="pair">
     <div class="card">
       <div class="chart-head"><h2 data-i18n="balance_top_title"></h2><span class="muted" data-i18n="balance_note"></span></div>
@@ -180,40 +209,32 @@ tr.few td { color: var(--text-secondary); }
   </section>
 
   <section class="card">
-    <div class="chart-head"><h2 data-i18n="mine_title"></h2><span class="muted" id="mine-note"></span></div>
-    <div class="scroll"><table id="mine"></table></div>
-  </section>
-
-  <section class="card">
     <div class="chart-head"><h2 data-i18n="players_title"></h2><span class="muted" id="players-note"></span></div>
     <div id="players"></div>
   </section>
 
   <section class="card">
-    <h2 data-i18n="setups_title"></h2>
-    <div class="scroll"><table id="setups"></table></div>
-  </section>
-
-  <section class="pair">
-    <div class="card">
-      <div class="chart-head"><h2 data-i18n="maps_title"></h2><span class="muted" data-i18n="maps_note"></span></div>
-      <div class="scroll"><table id="maps"></table></div>
-    </div>
-    <div class="card">
-      <div class="chart-head"><h2 data-i18n="enemies_title"></h2><span class="muted" data-i18n="enemies_note"></span></div>
-      <div class="scroll"><table id="enemies"></table></div>
-    </div>
+    <div class="chart-head"><h2 data-i18n="enemies_title"></h2><span class="muted" data-i18n="enemies_note"></span></div>
+    <div class="scroll"><table id="enemies"></table></div>
   </section>
 
   <section class="card">
     <div class="chart-head"><h2 data-i18n="vehicles_title"></h2><span class="muted" id="vehicles-note"></span></div>
     <div class="scroll"><table id="vehicles"></table></div>
   </section>
+  </div>
+
+  <div class="panel" id="panel-battles" role="tabpanel" aria-labelledby="tab-battles">
+  <section class="card">
+    <div class="chart-head"><h2 data-i18n="maps_title"></h2><span class="muted" data-i18n="maps_note"></span></div>
+    <div class="scroll"><table id="maps"></table></div>
+  </section>
 
   <section class="card">
     <div class="chart-head"><h2 data-i18n="battles_title"></h2><button id="export" data-i18n="battles_export"></button></div>
     <div class="scroll"><table id="battles"></table><button id="more" hidden></button></div>
   </section>
+  </div>
 </main>
 <div id="tip" role="tooltip"></div>
 
@@ -258,7 +279,7 @@ const countryName = c => trOr("country_" + c, c);
 let DATA = {battles: [], setups: [], enemy_units: {units: [], battles: {}}, names: {}, meta: {}};
 const $ = s => document.querySelector(s);
 
-// ---- remembered view: filters, chart type and sorting, kept in this browser ----
+// ---- remembered view: filters, tab, chart type and sorting, kept in this browser ----
 const FILTERS = ["mode", "setup", "result", "from", "to", "session"];
 let view = {};
 try { view = JSON.parse(localStorage.getItem("view")) || {}; } catch { /* damaged value, use defaults */ }
@@ -277,6 +298,26 @@ function restoreFilter(name) {
   el.value = view[name] || (name === "mode" ? defaultMode() : "");
   if (el.selectedIndex === -1) el.selectedIndex = 0;   // the saved option does not exist (any more)
 }
+// ---- tabs: all of them are always drawn, only one is visible ----
+const TABS = [...document.querySelectorAll("[role=tab]")];
+function showTab(tab) {
+  TABS.forEach(x => {
+    x.setAttribute("aria-selected", x === tab);
+    x.tabIndex = x === tab ? 0 : -1;        // the arrow keys move between the tabs
+    $("#" + x.getAttribute("aria-controls")).hidden = x !== tab;
+  });
+}
+showTab(TABS.find(x => x.id === view.tab) || TABS[0]);
+TABS.forEach((tab, i) => {
+  tab.addEventListener("click", () => { saveView({tab: tab.id}); showTab(tab); });
+  tab.addEventListener("keydown", e => {
+    const step = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+    if (!step) return;
+    const next = TABS[(i + step + TABS.length) % TABS.length];
+    next.click();
+    next.focus();
+  });
+});
 let chartKind = view.chart === "pie" ? "pie" : "bar";
 const unitName = u => DATA.names[u] || u;
 const pct = (a, b) => b ? Math.round(a * 100 / b) + "%" : "-";

@@ -1,12 +1,14 @@
 """The dashboard in a real browser, without a window. Skipped if there is no Chrome, Edge or Chromium."""
+import json
 import os
 import re
 import shutil
 import subprocess
 import unittest
 from html import unescape
+from unittest import mock
 
-from wtbr import replay
+from wtbr import replay, server
 
 from . import fake_replay as fake
 from .test_server import ServerTestCase
@@ -44,6 +46,26 @@ class DashboardTest(ServerTestCase):
             self.assertIsNotNone(m, "no #%s in %r" % (element, html[:500]))
             return " ".join(unescape(re.sub(r"<[^>]+>", " ", m[0])).split())
         return text
+
+    def run_js(self, code):
+        """The value returned by this code after the page has loaded its data. The page starts without a saved view."""
+        script = """<pre id="js-result"></pre><script>load().then(async () => { %s })
+            .catch(e => ({error: String(e)})).then(r => { $("#js-result").textContent = JSON.stringify(r); });</script></body>""" % code
+        render = server.render_page
+        with mock.patch.object(server, "render_page", lambda *args: render(*args).replace(b"</body>", script.encode())):
+            return json.loads(self.page()("js-result"))
+
+    def test_tabs(self):
+        self.scanner.scan_once()
+        visible, after_click, after_key, saved = self.run_js("""
+            const shown = () => [...document.querySelectorAll(".panel")].filter(x => x.offsetHeight).map(x => x.id);
+            const first = shown();
+            $("#tab-battles").click();
+            const second = shown();
+            $("#tab-battles").dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft"}));
+            return [first, second, shown(), JSON.parse(localStorage.getItem("view")).tab];""")
+        self.assertEqual((visible, after_click, after_key), (["panel-overview"], ["panel-battles"], ["panel-teams"]))
+        self.assertEqual(saved, "tab-teams")
 
     def test_shows_a_battle(self):
         self.scanner.scan_once()
