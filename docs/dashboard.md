@@ -103,11 +103,24 @@ Shows how often you get each of the four differences. Hovering also shows how ma
 
 ### By session
 
-Shows how matchmaking changed from one session to the next. Each column is one session, oldest on the left, up to the last 30.
+Shows how matchmaking changed from one session to the next, oldest on the left. The filters apply first, then the buttons switch between two views: **Sessions** and **Trend**.
+
+**Sessions**: each column is one session, up to the last 30.
 
 - Every column is 100% high. The colored parts are the shares of each difference within that session.
 - The first number under a column is how many battles the session had. Look at it before drawing conclusions: in a session of one battle, one color always fills the whole column.
 - Below it is the date of the session as month.day. With more than 12 sessions, only some of the dates are shown.
+
+**Trend**: all battles, however many there are, oldest on the left. Every battle has the same width.
+
+- The colored areas are the shares of each difference, always 100% together. To smooth out chance, each point is calculated from 30 battles: the one at that point and the 29 before it. They change slowly, so a sudden change in matchmaking shows with a delay.
+- The areas start at the 10th battle, because the shares of fewer battles are mostly chance. Until the 30th they cover the battles so far.
+- The dashed lines are the borders of the areas for all battles together. Compare the areas with them to see whether a period was better or worse than usual.
+- The strip below has one stripe per battle in the color of its difference. It shows streaks.
+- The dates mark where a session starts. Only those that fit are shown, with the year if the battles are from different years.
+- Hovering shows the battle and the shares at that point. The number of battles before it grows to 29 at the start of the chart and then stays the same. With the keyboard, move to the chart with Tab and between the battles with the left and right arrows, Home and End.
+
+Air and ground battles, or setups with different BRs, are matched differently. If you switched between them, the trend shows that too, so select one mode or setup to see only the matchmaking.
 
 ### Uptier by your BR
 
