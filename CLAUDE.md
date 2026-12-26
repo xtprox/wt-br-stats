@@ -76,6 +76,15 @@ All 101 were random battles (`0x20`). Other session types, arcade BR and naval b
 - `tests/test_dashboard.py` opens the dashboard in headless Chrome, Edge or Chromium and checks the drawn text (skipped without a browser, fails without one when `CI` is set). `run_js()` runs JavaScript in the page, to click or to call its functions. Check tooltips and the look in the browser.
 - `.github/workflows/tests.yml` runs all tests for every pull request and every push to `main`: Windows with the oldest supported and the newest Python, Linux with the newest one.
 
+## Wanted by the user (crossed out = done)
+Asked for on 2026-12-26, not started yet.
+- SHA-256 checksum of the release archive: `build_exe.py` writes `dist/<archive>.zip.sha256` after the build, to attach to the release next to the zip. One line in the `sha256sum` format (`<hash>  <file name>`, LF), so `sha256sum -c` can read it. Add how to check it (`Get-FileHash`) to `README.md` and the file to its Releases section. GitHub already shows its own SHA-256 of every release file, the separate file is for copies posted elsewhere.
+- Automatic antivirus scan of releases with the result in `README.md`, as a badge or similar. Only thought through so far, the user has not picked a way:
+  - VirusTotal through its public API: 500 requests a day, 4 a minute, not for commercial use. The archive is about 11 MB. It needs a VirusTotal account of the user and the API key as a repository secret.
+  - Simple: a workflow on `release: published` with the `crazy-max/ghaction-virustotal` action, which adds the report links to the release text (`update_release_body`, needs `contents: write`), and a badge in `README.md` that only links to the report, without numbers.
+  - With numbers ("0 of N detections"): an own step that waits for the analysis and writes a JSON file for a shields.io endpoint badge.
+  - Scan both the zip and `wtbr.exe`. Unsigned PyInstaller programs sometimes get false positives and results change over time, so the badge should link to the full report and say which version was scanned. A detection should not fail the release by itself.
+
 ## Ideas for later (crossed out = done)
 - ~~`rescan` command: read `skipped` and `error` files again. Needed after a game update breaks the parser and it gets fixed, before the game deletes those replays.~~ Done.
 - ~~Tests with `unittest` (standard library) and a small anonymized results block.~~ Done, with made-up replays instead of an anonymized block.
@@ -91,3 +100,13 @@ All 101 were random battles (`0x20`). Other session types, arcade BR and naval b
 - ~~Show the app version on the dashboard.~~ Done.
 - ~~Warn when battles were deleted before they were read.~~ Done, `Scanner._check_missed`. Checked on 224 replays: the game keeps exactly 100 of its own files (`#<date> <time>.wrpl`), deletes the oldest first and does not count or delete renamed ones.
 - The game keeps only the last 100 replays, so the app has to run regularly, otherwise old battles disappear before they are processed.
+
+Suggested by Claude on 2026-12-26, not approved by the user yet:
+- Build releases in GitHub Actions when a `v*` tag is pushed: tests, `build_exe.py`, checksum and a draft release. The antivirus scan and a build attestation (`actions/attest`, checked with `gh attestation verify`) fit into the same workflow. The attestation proves that the archive was built from this repository, a checksum next to the archive only shows that the download is intact. The checkout needs the full history and tags for `git describe`.
+- Code signing of `wtbr.exe` against the SmartScreen warning. Check first which free options exist for open source projects.
+- Open the dashboard in the browser when `wtbr.exe` starts (`webbrowser` from the standard library), with a key in `config.toml` to turn it off for autostart.
+- Tell on the dashboard when a newer release exists. It is a request to GitHub, so off by default or at most once a day, and never with any data about the user.
+- Uptier by hour of the day and day of the week, from `battles.start_time`: matchmaking depends on who is online. Needs many battles, gray out small groups like the other tables.
+- Compare battles in an invited squad with battles alone, from `players.premade` of the user's own row.
+- Readable map names instead of the internal ones (`avg_greece`). Check first whether the datamine has them, with the internal name as the fallback.
+- Fix the Summary tiles table in `docs/dashboard.md`: an empty line cuts off its last row (K/D).
