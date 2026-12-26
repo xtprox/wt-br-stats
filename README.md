@@ -94,7 +94,7 @@ To change the defaults, first copy the example config (optional):
 copy config.example.toml config.toml
 ```
 
-Then open http://localhost:8787/ . The first run processes every replay in the folder and downloads vehicle names from the public datamine (without internet access, the tables show internal identifiers).
+Then open http://localhost:8787/ . The first run processes every replay in the folder and downloads vehicle and map names from the public datamine (without internet access, the tables show internal identifiers).
 
 Other commands:
 
@@ -103,12 +103,12 @@ Other commands:
 | `python -m wtbr run` | scanner + dashboard (default) |
 | `python -m wtbr scan` | process new replays once and exit |
 | `python -m wtbr rescan` | same as `scan`, but also retry replays that could not be read before (marked as `skipped` or `error`) |
-| `python -m wtbr names` | download vehicle names again |
+| `python -m wtbr names` | download vehicle and map names again |
 | `run.bat` | run in a separate console window; closing it stops the app |
 
 Options for every `python -m wtbr` command: `--config <path>` uses another config file, `-v` writes a more detailed log.
 
-Vehicle names are downloaded automatically when one of your setups has a vehicle without a name: at the first start and when you play a new vehicle after a game update. The public datamine may get new vehicles later than the game, so until then the download (about 6 MB) is repeated once a day. Run `python -m wtbr names` after changing `names_language`, then reload the dashboard.
+Vehicle names are downloaded automatically when one of your setups has a vehicle without a name: at the first start and when you play a new vehicle after a game update. The public datamine may get new vehicles later than the game, so until then the download (about 6 MB) is repeated once a day. Map names are a separate small file (less than 0.1 MB), downloaded in the same way when a battle has a map without a name. Run `python -m wtbr names` after changing `names_language`, then reload the dashboard.
 
 The game keeps only the last ~100 replays and deletes older ones, but battles stay in the database forever. If the app was off for so long that some may have been deleted unread, the dashboard says so. You can rename or copy a replay: the battle is still counted once.
 
@@ -144,7 +144,7 @@ All keys in `config.toml` are optional, see `config.example.toml`. Write Windows
 | `backup_keep` | `7` | how many daily copies to keep, `0` turns them off |
 | `my_user_id` | replay author | your account ID, [lookup here](https://store.gaijin.net/user.php) |
 | `language` | `en` | default dashboard language, a file name from `wtbr/locales` without `.json` |
-| `names_language` | `english` | vehicle name language: `english`, `ukrainian`, `german`, `french`, `polish` |
+| `names_language` | `english` | language of vehicle and map names: `english`, `ukrainian`, `german`, `french`, `polish` |
 
 ### Dashboard translations
 
@@ -160,7 +160,7 @@ After that, edits to the file show up when you reload the page. Missing keys are
 
 `battles_count` holds plural forms. `other` is required; add the forms your language uses: `zero`, `one`, `two`, `few`, `many`. For example, Polish needs `one`, `few`, `many` and `other`.
 
-Vehicle names are set separately with `names_language`. Russian (`ru`) is not supported.
+Vehicle and map names are set separately with `names_language`. Russian (`ru`) is not supported.
 
 ## How it works
 
@@ -215,7 +215,7 @@ The releases are **not signed yet**. It is planned to sign `wtbr.exe` through th
 
 The app does not collect any data about you or send your battles, account ID or settings anywhere. Everything it reads from the replays stays in the database on your computer.
 
-It makes only one kind of request to the internet: it downloads the list of vehicle names from the War-Thunder-Datamine repository on GitHub, by itself when one of your setups has a vehicle without a name (see [Running from source](#running-from-source)) and when you run the `names` command. The request holds no data about you or your battles, but like any web server GitHub sees your IP address, see the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). To turn the automatic download off, set `names_language = ''` in `config.toml`. The tables then show internal identifiers for vehicles without a name.
+It makes only one kind of request to the internet: it downloads the lists of vehicle and map names from the War-Thunder-Datamine repository on GitHub, by itself when one of your setups has a vehicle without a name or one of your battles a map without a name (see [Running from source](#running-from-source)) and when you run the `names` command. The request holds no data about you or your battles, but like any web server GitHub sees your IP address, see the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). To turn the automatic download off, set `names_language = ''` in `config.toml`. The tables then show internal identifiers for vehicles and maps without a name.
 
 ## Structure
 
@@ -225,10 +225,10 @@ wtbr/
   config.py     config.toml and the defaults
   blk.py        binary BLK (FAT) reader
   replay.py     .wrpl parsing and BR calculation
-  db.py         SQLite: files, battles, players, setups, unit_names, meta
+  db.py         SQLite: files, battles, players, setups, unit_names, map_names, meta
   scanner.py    periodic folder scan
   server.py     HTTP server: / and /api/data, /api/status, /api/locales/<code>, /api/scan, /api/setups/<key>
-  unitnames.py  vehicle names from the datamine
+  unitnames.py  vehicle and map names from the datamine
   i18n.py       dashboard translation loading
   version.py    version of the app from git tags
   locales/      dashboard translations, en.json is the default and the example
@@ -242,10 +242,10 @@ tests/          automated tests, fake_replay.py makes the replays for them
 
 ## Credits
 
-Vehicle names come from [War-Thunder-Datamine](https://github.com/gszabi99/War-Thunder-Datamine) by [gszabi99](https://github.com/gszabi99), a frequently updated dump of the game files. Thank you for keeping it up to date!
+Vehicle and map names come from [War-Thunder-Datamine](https://github.com/gszabi99/War-Thunder-Datamine) by [gszabi99](https://github.com/gszabi99), a frequently updated dump of the game files. Thank you for keeping it up to date!
 
 ## License and disclaimer
 
-The code is under the [MIT license](LICENSE). The license covers this code only, not game files or the vehicle names downloaded from the datamine.
+The code is under the [MIT license](LICENSE). The license covers this code only, not game files or the vehicle and map names downloaded from the datamine.
 
 This project is not affiliated with or endorsed by Gaijin Entertainment. War Thunder's [terms](https://legal.gaijin.net/termsofservice) do not expressly allow reading replay files with third-party tools, and some clauses (reverse engineering, data mining) can be read as forbidding it. You use the app at your own risk.

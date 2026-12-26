@@ -214,7 +214,7 @@ The same numbers as in the [Setups table](#setups-table), grouped by mission typ
 | Column | Meaning |
 |---|---|
 | Mission | `Domination`, `Conquest` or `Battle` for ground battles, `Air battle` for air battles without respawns, `Other` for everything else. It is taken from the end of the internal mission name |
-| Map, under its mission | internal name of the map from the game files. Variants such as `poland` and `poland_snow` are separate rows |
+| Map, under its mission | name of the map in the language of the vehicle names, `names_language` in `config.toml`. The winter variant of a map is a separate row. A map without a known name has its internal name from the game files, for example `poland` |
 
 ### Battles table
 
@@ -225,7 +225,7 @@ The table shows the first 200 battles. **Show more** at its end adds the next 20
 | Column | Meaning |
 |---|---|
 | Date | when the battle started. The date in the name of the replay file is later: the game saves the replay after the battle |
-| Map | internal name of the map from the game files |
+| Map | name of the map, the same as in [Missions and maps](#missions-and-maps) |
 | Mode | `ground`, `air` or `naval`, the same as in the filter |
 | Setup | your setup: its own name if you gave it one, otherwise the nation, BR and first three vehicles. Hover over a long name to see all of it |
 | Your BR | BR of your setup |
@@ -240,7 +240,7 @@ The table shows the first 200 battles. **Show more** at its end adds the next 20
 
 #### Export CSV
 
-The button above the table saves all battles that match the filters, also the ones not shown yet, in the current order to a `.csv` file. It has more columns than the table: the session, mission, all vehicles of the setup, score, assists, zone captures, evaded missiles, intercepted projectiles, top BR players and players in invited squads of each team, time played in seconds, the version of the replay format and the replay file name. Column names and values are always in English, except for your own setup names and the vehicle names.
+The button above the table saves all battles that match the filters, also the ones not shown yet, in the current order to a `.csv` file. It has more columns than the table: the session, internal name of the map (`map`, next to `map_name`), mission, all vehicles of the setup, score, assists, zone captures, evaded missiles, intercepted projectiles, top BR players and players in invited squads of each team, time played in seconds, the version of the replay format and the replay file name. Column names and values are always in English, except for your own setup names and the names of vehicles and maps.
 
 The file uses commas between columns and a dot in decimal numbers. If Excel puts everything in one column or turns BR values into dates, import the file with Data > From Text/CSV and choose the comma as the delimiter and an English locale.
 

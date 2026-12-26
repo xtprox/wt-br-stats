@@ -107,6 +107,7 @@ class CommandTest(DbTestCase):
         out, root = io.StringIO(), logging.getLogger()
         # no network, and the handlers of the test run stay as they are
         with mock.patch("wtbr.unitnames.fetch", return_value={"tank_a": "Tank A"}), \
+                mock.patch("wtbr.unitnames.fetch_maps", return_value={"avg_greece": "Attica"}), \
                 mock.patch.object(root, "handlers", []), contextlib.redirect_stdout(out):
             try:
                 return app.main([*args, "--config", str(path)]), out.getvalue().strip()
@@ -118,6 +119,7 @@ class CommandTest(DbTestCase):
         fake.write(self.dir)
         self.assertEqual(self.run_app("scan"), (None, "new battles: 1"))
         self.assertEqual(self.sql("SELECT name FROM unit_names"), [("Tank A",)])
+        self.assertEqual(self.sql("SELECT * FROM map_names"), [("avg_greece", "Attica")])
         self.sql("UPDATE files SET status = 'error'")
         self.assertEqual(self.run_app("scan"), (None, "new battles: 0"))
         self.assertEqual(self.run_app("rescan"), (None, "new battles: 1"))

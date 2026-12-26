@@ -281,7 +281,7 @@ if (!(scheme in STEP_INK)) scheme = "burn";
 document.documentElement.dataset.colors = scheme;
 const COLORS = () => [0,1,2,3].map(i => getComputedStyle(document.documentElement).getPropertyValue("--s" + i).trim());
 const countryName = c => trOr("country_" + c, c);
-let DATA = {battles: [], setups: [], enemy_units: {units: [], battles: {}}, names: {}, meta: {}};
+let DATA = {battles: [], setups: [], enemy_units: {units: [], battles: {}}, names: {}, maps: {}, meta: {}};
 const $ = s => document.querySelector(s);
 
 // ---- remembered view: filters, tab, chart type and sorting, kept in this browser ----
@@ -737,7 +737,11 @@ function drawByBr(bs) {
     }).join("") + "</tbody>";
 }
 
-const mapName = b => b.level.replace(/^avg_/, "");
+// The name from the game, otherwise the internal one. Winter maps have the name of the normal map or none at all.
+function mapName(level) {
+  const name = DATA.maps[level], base = level.endsWith("_snow") && DATA.maps[level.slice(0, -5)];
+  return base && (!name || name === base) ? tr("map_winter", {map: base}) : name || level.replace(/^avg_/, "");
+}
 // "greece_Dom", "finland_Conq3", "spain_alt_BfD_norespawn"; the number is the variant of the same mission
 function missionType(b) {
   const m = /_(?:(Dom|Conq|Bttl)\d*|norespawn)$/.exec(b.mission);
@@ -752,7 +756,7 @@ function drawMaps(bs) {
     types.map(([type, g]) => {
       const shown = single || open.includes(type), name = esc(trOr("mission_" + type, type));
       const label = single ? name : `<button class="fold" data-type="${type}" aria-expanded="${shown}"><span aria-hidden="true">${shown ? "▾" : "▸"}</span> ${name}</button>`;
-      return row(label, g) + (shown ? groupBy(g, mapName).map(([map, g]) => row(esc(map), g, ' class="sub"')).join("") : "");
+      return row(label, g) + (shown ? groupBy(g, b => b.level).map(([level, g]) => [mapName(level), g]).sort(byBattles).map(([map, g]) => row(esc(map), g, ' class="sub"')).join("") : "");
     }).join("") + "</tbody>";
   $("#maps").querySelectorAll(".fold").forEach(button => button.addEventListener("click", () => {
     const type = button.dataset.type;
@@ -830,8 +834,9 @@ $("#more").addEventListener("click", () => { battlesShown += BATTLES_STEP; drawB
 
 let sortCol = view.sortCol || "started_at", sortDir = view.sortDir || -1;
 function sortedBattles(bs) {
-  // setups sort by the label shown in the table, not by the internal key
-  const sk = setupByKey(), sortValue = b => sortCol === "setup_key" ? setupLabel(sk[b.setup_key], b.my_br.toFixed(1)).toLocaleLowerCase() : b[sortCol];
+  // setups and maps sort by the label shown in the table, not by the internal name
+  const sk = setupByKey(), sortValue = b => sortCol === "setup_key" ? setupLabel(sk[b.setup_key], b.my_br.toFixed(1)).toLocaleLowerCase()
+    : sortCol === "level" ? mapName(b.level).toLocaleLowerCase() : b[sortCol];
   return bs.map(b => [sortValue(b), b]).sort(([a], [b]) => (a > b ? 1 : a < b ? -1 : 0) * sortDir).map(([, b]) => b);
 }
 const brTip = b => brList(b).map(([br, n]) => brSteps(br, b.my_br) === 0 ? `<b>${t("players_mine", {br})}: ${n}</b>` : `${br}: ${n}`).join("<br>");
@@ -847,7 +852,7 @@ function drawBattles(bs) {
   let h = "<thead><tr>" + cols.map(([k, title, num]) => `<th class="${num ? "num" : ""}"${sortCol === k ? ` aria-sort="${sortDir > 0 ? "ascending" : "descending"}"` : ""}><button data-k="${k}">${t(title)}<span aria-hidden="true">${sortCol === k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</span></button></th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(b => {
     const i = stepIndex(b);
-    h += `<tr title="${esc(b.file)}"><td>${b.started_at.slice(0, 16)}</td><td>${esc(mapName(b))}</td>
+    h += `<tr title="${esc(b.file)}"><td>${b.started_at.slice(0, 16)}</td><td>${esc(mapName(b.level))}</td>
       <td>${esc(trOr("mode_" + b.mode, b.mode))}</td><td class="setup" title="${esc(setupLabel(sk[b.setup_key], b.my_br.toFixed(1)))}">${esc(setupLabel(sk[b.setup_key], b.my_br.toFixed(1)))}</td>
       <td class="num">${b.my_br.toFixed(1)}</td><td class="num">${b.battle_min_br.toFixed(1)}-${b.battle_br.toFixed(1)}</td>
       <td class="num"><span class="pill" style="background:${col[i]};color:${STEP_INK[scheme][i]}">${b.delta}</span></td>
@@ -865,7 +870,7 @@ function drawBattles(bs) {
 
 // ---- CSV export: all battles that match the filters, also the ones not shown yet, in the order of the table. Column names and values do not depend on the language ----
 const CSV_COLUMNS = {
-  started_at: b => b.started_at, session_start: b => b.session_start, map: b => b.level, mission: b => b.mission, mode: b => b.mode,
+  started_at: b => b.started_at, session_start: b => b.session_start, map: b => b.level, map_name: b => mapName(b.level), mission: b => b.mission, mode: b => b.mode,
   country: b => b.country, setup_id: b => b.setup_key, setup_name: (b, s) => s?.alias, vehicles: (b, s) => s ? s.units.map(u => unitName(u.unit)).join("; ") : "",
   my_br: b => b.my_br.toFixed(1), battle_min_br: b => b.battle_min_br.toFixed(1), battle_br: b => b.battle_br.toFixed(1),
   difference: b => Number(b.delta).toFixed(1), players_above: b => b.players_above, players_top: b => b.players_top,

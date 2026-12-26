@@ -32,5 +32,5 @@ my_user_id = ""
 # To add your own, copy en.json and translate it (see README).
 language = "en"
 
-# Language for vehicle names: english, ukrainian, german, french, polish
+# Language for vehicle and map names: english, ukrainian, german, french, polish
 names_language = "english"

@@ -137,6 +137,7 @@
   "maps_title": "Missions and maps",
   "maps_note": "click a mission type to see its maps",
   "maps_mission": "Mission",
+  "map_winter": "{map} (winter)",
   "mission_dom": "Domination",
   "mission_conq": "Conquest",
   "mission_bttl": "Battle",

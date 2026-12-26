@@ -143,6 +143,7 @@
   "maps_title": "Місії та карти",
   "maps_note": "натисни на тип місії, щоб побачити її карти",
   "maps_mission": "Місія",
+  "map_winter": "{map} (зима)",
   "mission_dom": "Панування",
   "mission_conq": "Захоплення",
   "mission_bttl": "Битва",

@@ -1,10 +1,12 @@
+import io
 import json
 import logging
 import os
 import shutil
+import unittest
 from unittest import mock
 
-from wtbr import db as dbmod, replay
+from wtbr import db as dbmod, replay, unitnames
 from wtbr.scanner import Scanner
 
 from . import fake_replay as fake
@@ -221,6 +223,9 @@ class NamesTest(ReplaysTestCase):
         self.scanner = Scanner(self.db, self.replays, names_language="english")
         self.now = 1_800_000_000
         self.names = {"other": "Other"}
+        patch = mock.patch("wtbr.unitnames.fetch_maps", return_value={"avg_greece": "Attica"})
+        self.fetch_maps = patch.start()
+        self.addCleanup(patch.stop)
 
     def downloads(self, hours=0, error=None):
         """Number of downloads made after the next scan, so many hours later."""
@@ -239,6 +244,33 @@ class NamesTest(ReplaysTestCase):
         self.assertEqual(self.downloads(), 1)
         self.assertNotEqual(self.db.version(), version)     # an open dashboard reloads
         self.assertEqual(self.db.unit_names(), self.names)
+
+    def test_map_names(self):
+        self.downloads()
+        self.assertEqual(self.fetch_maps.call_count, 0)     # no battles yet
+        self.write()
+        self.scanner.scan_once()
+        self.fetch_maps.side_effect = OSError("offline")
+        version = self.db.version()
+        self.downloads()
+        self.downloads(hours=0.5)
+        self.assertEqual((self.fetch_maps.call_count, self.db.map_names()), (1, {}))
+        self.fetch_maps.side_effect = None
+        self.downloads(hours=1)
+        self.assertEqual(self.db.map_names(), {"avg_greece": "Attica"})
+        self.assertNotEqual(self.db.version(), version)
+        self.downloads(hours=100)
+        self.assertEqual(self.fetch_maps.call_count, 2)     # every map has a name now
+        self.sql("UPDATE battles SET level = 'avg_greece_snow'")
+        self.assertEqual(self.db.unnamed_maps(), set())     # shown with the name of the normal map
+        self.sql("UPDATE battles SET level = 'avg_new'")
+        self.assertEqual(self.db.unnamed_maps(), {"avg_new"})
+
+    def test_names_can_be_turned_off(self):
+        self.write()
+        self.scanner.scan_once()
+        self.scanner.names_language = ""
+        self.assertEqual((self.downloads(), self.fetch_maps.call_count), (0, 0))
 
     def test_icons_in_names_are_removed(self):
         names = ("\u2584M44", "\uf059B-17G", "\u25e2Mosquito\xa0F.Mk.II", "Strv 122B+", "F-86F-30 \u2585", "\u2584")
@@ -269,3 +301,26 @@ class NamesTest(ReplaysTestCase):
         self.scanner = Scanner(self.db, self.replays)
         self.scanner.scan_once()
         self.assertEqual(self.downloads(), 0)
+
+
+class DatamineTest(unittest.TestCase):
+    def fetch(self, function, language, *rows):
+        text = "\n".join(['"<ID|readonly|noverify>";"<English>";"<Russian>";"<Ukrainian>"', *rows])
+        with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(text.encode())) as urlopen:
+            return function(language), urlopen.call_args[0][0].full_url.rsplit("/", 1)[1]
+
+    def test_vehicles(self):
+        self.assertEqual(self.fetch(unitnames.fetch, "ukrainian", "tank_a_shop;A;;А", "tank_a_0;long;;", "tank_b_shop;B;;"),
+                         ({"tank_a": "А", "tank_b": "B"}, "units.csv"))
+
+    def test_maps(self):
+        rows = ("KEEP_FIRST;;;", "location/avg_greece;Attica;Аттика;Аттика", "location/new;New;;")
+        self.assertEqual(self.fetch(unitnames.fetch_maps, "ukrainian", *rows),
+                         ({"avg_greece": "Аттика", "new": "New"}, "missions_locations.csv"))
+        self.assertEqual(self.fetch(unitnames.fetch_maps, "english", *rows)[0], {"avg_greece": "Attica", "new": "New"})
+
+    def test_russian_text_is_never_used(self):
+        rows = ("location/a;Christmas Cologne;;Рождественский Кельн", "location/b;Northern Islands;;Северные острова",
+                "location/c;Fulda Gap;;Фульдський прохід")
+        self.assertEqual(self.fetch(unitnames.fetch_maps, "ukrainian", *rows)[0],
+                         {"a": "Christmas Cologne", "b": "Northern Islands", "c": "Фульдський прохід"})
