@@ -75,7 +75,7 @@ All 101 were random battles (`0x20`). Other session types, arcade BR and naval b
 - `tests/test_app.py` checks that all translations have the same keys and placeholders as `en.json` and that the texts used in `index.html` exist.
 - `tests/test_dashboard.py` opens the dashboard in headless Chrome, Edge or Chromium and checks the drawn text (skipped without a browser, fails without one when `CI` is set). `run_js()` runs JavaScript in the page, to click or to call its functions. Check tooltips and the look in the browser.
 - `.github/workflows/tests.yml` runs all tests for every pull request and every push to `main`: Windows with the oldest supported and the newest Python, Linux with the newest one.
-- `.github/workflows/build.yml` runs `build_exe.py` for the same events, only as a check, nothing is published.
+- `.github/workflows/build.yml` runs `build_exe.py` for the same events, only as a check. For a pushed `v*` tag it also runs the tests and makes a draft release with the archive and its checksum, which the user publishes by hand. A release published by a workflow with `GITHUB_TOKEN` would not start `virustotal.yml`, so do not publish it automatically without changing that. An existing release is never changed.
 - `.github/workflows/virustotal.yml` runs when a release is published, or by hand with a tag: uploads the zip and the `wtbr.exe` in it to VirusTotal (secret `VIRUSTOTAL_API_KEY`) and writes the report links between the `virustotal` markers in the release text. A detection does not fail it. The public API is for non-commercial use, 4 requests a minute, 500 a day, files up to 32 MB.
 - CodeQL runs from the default setup in the repository settings, there is no workflow file for it (a file would conflict with it).
 
@@ -102,7 +102,8 @@ Asked for on 2026-12-26.
 - The game keeps only the last 100 replays, so the app has to run regularly, otherwise old battles disappear before they are processed.
 
 Suggested by Claude on 2026-12-26, not approved by the user yet:
-- Build releases in GitHub Actions when a `v*` tag is pushed: tests, `build_exe.py`, checksum and a draft release. The antivirus scan and a build attestation (`actions/attest`, checked with `gh attestation verify`) fit into the same workflow. The attestation proves that the archive was built from this repository, a checksum next to the archive only shows that the download is intact. The checkout needs the full history and tags for `git describe`.
+- ~~Build releases in GitHub Actions when a `v*` tag is pushed.~~ Done, `build.yml`.
+- Build attestation in `build.yml` (`actions/attest`, checked with `gh attestation verify`): it proves that the archive was built from this repository, a checksum next to the archive only shows that the download is intact.
 - Code signing of `wtbr.exe` against the SmartScreen warning. Check first which free options exist for open source projects.
 - Open the dashboard in the browser when `wtbr.exe` starts (`webbrowser` from the standard library), with a key in `config.toml` to turn it off for autostart.
 - Tell on the dashboard when a newer release exists. It is a request to GitHub, so off by default or at most once a day, and never with any data about the user.

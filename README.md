@@ -182,15 +182,18 @@ The tests use made-up replays and temporary folders, and need no network access.
 
 ## Releases
 
-The version is not stored in the code, the app and the build take it from git tags such as `v0.1.1`. It is shown on the dashboard next to the title. To make a release, tag an up-to-date `main`, push the tag and build:
+The version is not stored in the code, the app and the build take it from git tags such as `v0.1.1`. It is shown on the dashboard next to the title. To make a release, tag an up-to-date `main` and push the tag:
 
 ```bat
 git tag v0.1.1
 git push <remote> v0.1.1
-.\build.bat
 ```
 
-Then attach the archive and its `.sha256` file from `dist` to the release of that tag **before** publishing it: publishing starts the VirusTotal scan (`.github/workflows/virustotal.yml`), which adds links to the reports to the release text. To scan a release again, or one published without the archive, start the workflow by hand on the Actions page with the tag. It needs a VirusTotal API key in the repository secret `VIRUSTOTAL_API_KEY`. An archive built from other code has a longer name: `0.1.1-3-g0fad7f0` is 3 commits after the tag, `-dirty` means uncommitted changes, and `dev` is built without git or tags.
+GitHub then runs the tests, builds the archive and makes a draft release with the archive, its `.sha256` file and a list of changes (`.github/workflows/build.yml`). Check the draft on the Releases page and publish it. Nobody else sees it before that.
+
+Publishing starts the VirusTotal scan (`.github/workflows/virustotal.yml`), which adds links to the reports to the release text. To scan a release again, start the workflow by hand on the Actions page with the tag. It needs a VirusTotal API key in the repository secret `VIRUSTOTAL_API_KEY`.
+
+`build.bat` still builds the same archive on your own computer, for example to try a change. An archive built from other code has a longer name: `0.1.1-3-g0fad7f0` is 3 commits after the tag, `-dirty` means uncommitted changes, and `dev` is built without git or tags.
 
 ## Structure
 
