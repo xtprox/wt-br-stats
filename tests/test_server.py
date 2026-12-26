@@ -72,6 +72,12 @@ class ServerTest(ServerTestCase):
         for body in ("{", "[]", "1"):
             self.assertEqual(self.request("POST", "/api/setups/" + key, body)[0], 400)
 
+    def test_unusable_content_length(self):
+        for value in ("abc", "-1", "1.5", "9" * 5000):
+            with self.subTest(value[:5]):
+                self.assertEqual(self.request("POST", "/api/setups/x", "{}", **{"Content-Length": value}),
+                                 (400, {"error": "bad content length"}))
+
     def test_foreign_sites_are_rejected(self):
         self.assertEqual(self.request("GET", "/api/data", Host="evil.example")[0], 403)
         self.assertEqual(self.request("POST", "/api/scan", Host="evil.example")[0], 403)
