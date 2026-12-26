@@ -8,6 +8,7 @@ from html import unescape
 
 from wtbr import replay
 
+from . import fake_replay as fake
 from .test_server import ServerTestCase
 
 
@@ -49,7 +50,7 @@ class DashboardTest(ServerTestCase):
         text = self.page()
         self.assertIn("connected", text("conn"))
         self.assertIn("#2026.12.18 20.00.00.wrpl", text("status"))      # drawn last, so nothing before it failed
-        self.assertIn("+0.7 1 1 100% 0 0% 0 0% 2.50 1", text("results"))
+        self.assertIn("+0.7 1 1 100% 0 0% 0 0% 21-100% 2.50 1", text("results"))
         self.assertIn("enemy team 1 1 100%", text("balance-top"))
         self.assertIn("equal 1 1 100%", text("balance-squads"))
         self.assertIn("Score 900 900 900", text("mine"))
@@ -60,7 +61,27 @@ class DashboardTest(ServerTestCase):
         self.assertIn("tank_a Germany 1 100% 2.0", text("vehicles"))
         self.assertRegex(text("battles"), r"greece ground USSR 11\.3 · tank_a 11\.3 11\.0-12\.0 \+0\.7 2 / 5 2 / 5 win 5 2 1 / 2$")
 
+    def test_groups_by_br(self):
+        def battle(hour, rank, top, units=(("tank_a", "medium_tank"),), status="success", count=1):
+            for i in range(count):
+                fake.write(self.scanner.replays_dir, "#2026.12.19 %02d.%02d.00.wrpl" % (hour, i), status=status, players=[
+                    fake.player(fake.ME, rank, units=units, kills=3, deaths=1), fake.player("1002", rank, kills=1, deaths=2),
+                    fake.player("2001", top, team=2, kills=9, deaths=1)])
+        battle(10, 30, 33, count=6)
+        battle(11, 30, 33, status="fail", count=4)
+        battle(12, 30, 30, units=(("tank_b", "medium_tank"),), count=2)
+        battle(13, 31, 31)
+        self.scanner.scan_once()
+        text = self.page()
+        # 11.3 is this battle and the one of ServerTestCase, 11.0 has two setups
+        self.assertRegex(text("by-br"), r"11\.3 2 1 50% 0 0% 1 50% 0 0% \+0\.33 2 100% 2\.67 "
+                                        r"11\.0 12 2 17% 0 0% 0 0% 10 83% \+0\.83 8 67% 3\.00$")
+        self.assertIn("+1.0 (full uptier) 10 6 60% 4 40% 0 0% 31-83% 3.00", text("results"))
+        # others at your BR: 13 kills and 26 deaths of the teammates, 9 * 3 and 3 of the enemies in the battles of equals
+        self.assertIn("2.93 your K/D, others at your BR: 1.38", text("tiles"))
+
     def test_without_battles(self):
         text = self.page()
         self.assertIn("connected", text("conn"))
         self.assertIn("No battles", text("results"))
+        self.assertIn("No battles", text("by-br"))

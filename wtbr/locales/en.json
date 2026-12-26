@@ -40,6 +40,8 @@
   "tile_avg_uptier": "average uptier",
   "tile_won": "won, at least",
   "tile_won_hint": "Share of all battles. Battles you left early have no result, your team may have won some of them.",
+  "tile_kd": "your K/D, others at your BR: {kd}",
+  "tile_kd_hint": "Kills per death: yours, and of the other players of both teams with your BR in the same battles",
 
   "battles_count": {
     "one": "{n} battle",
@@ -63,6 +65,9 @@
   "sessions_note": "last {n}, share of battles",
   "sessions_label": "BR difference by session",
 
+  "br_title": "Uptier by your BR",
+  "br_note": "all setups with the same BR together",
+
   "results_title": "Results by difference",
   "results_note": "shares of all battles · no result: usually left early",
   "results_won": "Won",
@@ -70,6 +75,8 @@
   "results_unknown": "No result",
   "results_kd": "Kills per death",
   "results_kd_short": "K/D",
+  "results_range": "Range",
+  "results_range_hint": "With this many battles, chance alone can move the share of wins this far (95% interval). If the ranges of two rows overlap a lot, the difference between them may be random.",
   "results_place": "Median place",
   "results_place_hint": "Your place in your team by score. Half of the battles were better, half worse.",
 

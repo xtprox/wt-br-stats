@@ -211,6 +211,12 @@ class NamesTest(ReplaysTestCase):
         self.assertEqual(self.downloads(), 1)
         self.assertNotEqual(self.db.version(), version)     # an open dashboard reloads
         self.assertEqual(self.db.unit_names(), self.names)
+
+    def test_icons_in_names_are_removed(self):
+        names = ("\u2584M44", "\uf059B-17G", "\u25e2Mosquito\xa0F.Mk.II", "Strv 122B+", "F-86F-30 \u2585", "\u2584")
+        self.db.save_unit_names({str(i): n for i, n in enumerate(names)})
+        self.assertEqual(list(self.db.unit_names().values()),
+                         ["M44", "B-17G", "Mosquito\xa0F.Mk.II", "Strv 122B+", "F-86F-30", "\u2584"])
         self.assertEqual(self.downloads(hours=100), 0)
 
     def test_vehicle_missing_from_the_datamine_is_tried_once_a_day(self):

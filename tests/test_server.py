@@ -66,6 +66,9 @@ class ServerTest(ServerTestCase):
         key = self.db.setups()[0]["key"]
         self.assertEqual(self.request("POST", "/api/setups/" + key, json.dumps({"alias": "x" * 100}))[0], 200)
         self.assertEqual(self.db.setups()[0]["alias"], "x" * 80)
+        version = self.db.version()
+        self.request("POST", "/api/setups/" + key, json.dumps({"alias": "other"}))
+        self.assertNotEqual(self.db.version(), version)     # the dashboard reloads in other tabs too
         for body in ("{", "[]", "1"):
             self.assertEqual(self.request("POST", "/api/setups/" + key, body)[0], 400)
 

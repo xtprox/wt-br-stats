@@ -9,7 +9,7 @@ Every few minutes the app checks the replays folder (`.wrpl`), extracts the setu
 - map, mode, result, how many players had a higher BR, your kills, deaths, assists, zone captures and place in the team;
 - setups and statistics of every player in the battle, without nicknames, clans or account IDs (the `players` table).
 
-The dashboard opens at http://localhost:8787/ : a distribution chart (bars or pie), distribution by session, results by BR difference and by team balance, your average numbers, a table of setups, the vehicles most common in enemy setups, and a table of battles with filters by mode, setup, dates and session. Every selector, chart and table column is explained in the [dashboard guide](docs/dashboard.md).
+The dashboard opens at http://localhost:8787/ : a distribution chart (bars or pie), distribution by session, uptier by your BR, results by BR difference and by team balance, your average numbers, a table of setups, the vehicles most common in enemy setups, and a table of battles with filters by mode, setup, dates and session. Every selector, chart and table column is explained in the [dashboard guide](docs/dashboard.md).
 
 ![](docs/dashboard.png)
 
