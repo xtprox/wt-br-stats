@@ -1,8 +1,10 @@
 """Build the Windows version that needs no Python: python build_exe.py -> dist/wtbr-<version>-windows-<arch>.zip
+and its checksum, the same name with .sha256 at the end.
 
 PyInstaller is needed only here, the app itself stays on the standard library. It is installed from requirements.txt
 into a temporary venv, which is removed after the build.
 """
+import hashlib
 import os
 import platform
 import shutil
@@ -50,6 +52,16 @@ def build(python, work, app_version):
     return app
 
 
+def write_checksum(archive):
+    """Write the SHA-256 of the archive to <archive>.sha256, in the format of sha256sum, and return the new file."""
+    archive = Path(archive)
+    with archive.open("rb") as f:
+        digest = hashlib.file_digest(f, "sha256").hexdigest()
+    checksum = archive.with_name(archive.name + ".sha256")
+    checksum.write_text("%s  %s\n" % (digest, archive.name), encoding="utf-8", newline="\n")
+    return checksum
+
+
 def main():
     if sys.platform != "win32":
         sys.exit("wtbr.exe can only be built on Windows")
@@ -63,6 +75,7 @@ def main():
         name = "wtbr-%s-windows-%s" % (app_version, platform.machine().lower())
         archive = shutil.make_archive(str(ROOT / "dist" / name), "zip", app.parent, app.name)
     print("%s (%.1f MB)" % (archive, os.path.getsize(archive) / 1e6))
+    print(write_checksum(archive))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,72 @@
+name: Build
+
+# Pull requests and main: only checks that wtbr.exe can be built.
+# A tag such as v1.0.1: also makes a draft release with the archive and its checksum, to be published by hand.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0      # the version comes from the git tags
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - name: Run the tests before a release
+        if: github.ref_type == 'tag'
+        run: python -m unittest
+      - run: python build_exe.py
+      - name: Check the checksum file
+        shell: bash
+        working-directory: dist
+        run: sha256sum -c ./*.sha256
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: release
+          path: dist/
+          if-no-files-found: error
+
+  # a separate job, so that the build and the packages it installs get no write access to the repository
+  release:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Make a draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          archive="dist/wtbr-${TAG#v}-windows-amd64.zip"
+          if [ ! -f "$archive" ]; then
+            echo "::error::Expected $archive, but the build made: $(ls dist)"
+            exit 1
+          fi
+          # never touches a release that already exists
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::There is already a release for $TAG"
+            exit 1
+          fi
+          gh release create "$TAG" --verify-tag --draft --generate-notes "$archive" "$archive.sha256"

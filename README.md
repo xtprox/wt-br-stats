@@ -1,5 +1,13 @@
 # wt-br-stats
 
+[![Tests](https://github.com/xtprox/wt-br-stats/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/xtprox/wt-br-stats/actions/workflows/tests.yml)
+[![Build](https://github.com/xtprox/wt-br-stats/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xtprox/wt-br-stats/actions/workflows/build.yml)
+[![CodeQL](https://github.com/xtprox/wt-br-stats/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/xtprox/wt-br-stats/actions/workflows/github-code-scanning/codeql)
+[![VirusTotal](https://img.shields.io/badge/VirusTotal-scan_reports-blue?logo=virustotal)](https://github.com/xtprox/wt-br-stats/releases/latest)
+[![Release](https://img.shields.io/github/v/release/xtprox/wt-br-stats)](https://github.com/xtprox/wt-br-stats/releases/latest)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue?logo=python&logoColor=white)](#requirements)
+[![License: MIT](https://img.shields.io/github/license/xtprox/wt-br-stats)](LICENSE)
+
 Battle rating (BR) statistics for War Thunder battles, taken from replay files.
 
 Every few minutes the app checks the replays folder (`.wrpl`), extracts the setups of all players from each new battle and stores them in SQLite:
@@ -42,7 +50,7 @@ cd wt-br-stats
 .\build.bat
 ```
 
-This needs Windows, Python 3.11 or newer and internet access. The script installs [PyInstaller](https://pyinstaller.org/) from `requirements.txt` into a temporary virtual environment, which is removed after the build (your own Python is not changed), and creates `dist/wtbr-<version>-windows-amd64.zip`. The version comes from the latest git tag, see [Releases](#releases). You can also double-click `build.bat`, or run `python build_exe.py`, which does the same without waiting for a key at the end.
+This needs Windows, Python 3.11 or newer and internet access. The script installs [PyInstaller](https://pyinstaller.org/) from `requirements.txt` into a temporary virtual environment, which is removed after the build (your own Python is not changed), and creates `dist/wtbr-<version>-windows-amd64.zip` and its checksum, `wtbr-<version>-windows-amd64.zip.sha256`. The version comes from the latest git tag, see [Releases](#releases). You can also double-click `build.bat`, or run `python build_exe.py`, which does the same without waiting for a key at the end.
 
 Unpack the archive into a folder you can write to (not `Program Files`) and start `wtbr.exe`. Then open http://localhost:8787/ . Closing the console window stops the app.
 
@@ -52,6 +60,19 @@ Unpack the archive into a folder you can write to (not `Program Files`) and star
 - To update, stop the app and unpack the new version over the old one. The settings and the database are not in the archive, so they stay. Edits to the bundled translations are overwritten.
 - For autostart, put a shortcut to `wtbr.exe` in the startup folder (`Win+R` → `shell:startup`).
 - The exe is not signed, so Windows SmartScreen may warn about it at the first start (**More info** → **Run anyway**).
+
+### Checking a downloaded archive
+
+To make sure the archive was not damaged or changed on the way, compare its SHA-256 with the one in the `.sha256` file next to it (`-eq` ignores the case of the letters). In PowerShell, in the folder with both files:
+
+```powershell
+$zip = "wtbr-<version>-windows-amd64.zip"
+(Get-FileHash $zip).Hash -eq (Get-Content "$zip.sha256").Split()[0]
+```
+
+It has to print `True`. On Linux: `sha256sum -c <file>.sha256`.
+
+New releases are also sent to [VirusTotal](https://www.virustotal.com/), with links to the reports in the text of the release. A few antivirus programs may report unsigned programs made with PyInstaller by mistake.
 
 ## Running from source
 
@@ -157,19 +178,22 @@ A session on the dashboard is a run of battles with breaks of no more than 90 mi
 python -m unittest
 ```
 
-The tests use made-up replays and temporary folders, and need no network access. Some of them open the dashboard in Chrome, Edge or Chromium without showing a window, and are skipped if there is none. GitHub runs the tests for every pull request, on Windows and Linux (`.github/workflows/tests.yml`). To also check the parser on your own replays, set the `WTBR_TEST_REPLAYS` environment variable to the replays folder first.
+The tests use made-up replays and temporary folders, and need no network access. Some of them open the dashboard in Chrome, Edge or Chromium without showing a window, and are skipped if there is none. GitHub runs the tests for every pull request, on Windows and Linux (`.github/workflows/tests.yml`), and checks that `wtbr.exe` can be built (`build.yml`). To also check the parser on your own replays, set the `WTBR_TEST_REPLAYS` environment variable to the replays folder first.
 
 ## Releases
 
-The version is not stored in the code, the app and the build take it from git tags such as `v0.1.1`. It is shown on the dashboard next to the title. To make a release, tag an up-to-date `main`, push the tag and build:
+The version is not stored in the code, the app and the build take it from git tags such as `v0.1.1`. It is shown on the dashboard next to the title. To make a release, tag an up-to-date `main` and push the tag:
 
 ```bat
 git tag v0.1.1
 git push <remote> v0.1.1
-.\build.bat
 ```
 
-Then attach the archive from `dist` to the release of that tag. An archive built from other code has a longer name: `0.1.1-3-g0fad7f0` is 3 commits after the tag, `-dirty` means uncommitted changes, and `dev` is built without git or tags.
+GitHub then runs the tests, builds the archive and makes a draft release with the archive, its `.sha256` file and a list of changes (`.github/workflows/build.yml`). Check the draft on the Releases page and publish it. Nobody else sees it before that.
+
+Publishing starts the VirusTotal scan (`.github/workflows/virustotal.yml`), which adds links to the reports to the release text. To scan a release again, start the workflow by hand on the Actions page with the tag. It needs a VirusTotal API key in the repository secret `VIRUSTOTAL_API_KEY`.
+
+`build.bat` still builds the same archive on your own computer, for example to try a change. An archive built from other code has a longer name: `0.1.1-3-g0fad7f0` is 3 commits after the tag, `-dirty` means uncommitted changes, and `dev` is built without git or tags.
 
 ## Structure
 

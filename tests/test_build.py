@@ -1,4 +1,5 @@
 """Version of the app and of the Windows build."""
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -6,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import build_exe
 from wtbr import version
 
 from .test_db import DbTestCase
@@ -47,3 +49,14 @@ class VersionTest(DbTestCase):
             self.assertEqual(version.current(), "dev")
             file.write_text("0.1.1")
             self.assertEqual(version.current(), "0.1.1")
+
+
+class ChecksumTest(DbTestCase):
+    def test_checksum_file(self):
+        archive = Path(self.dir, "wtbr-0.1.1-windows-amd64.zip")
+        archive.write_bytes(b"archive")
+        checksum = build_exe.write_checksum(str(archive))
+        self.assertEqual(checksum.name, "wtbr-0.1.1-windows-amd64.zip.sha256")
+        # sha256sum -c needs exactly this: two spaces, no folder, no \r
+        self.assertEqual(checksum.read_bytes(),
+                         hashlib.sha256(b"archive").hexdigest().encode() + b"  wtbr-0.1.1-windows-amd64.zip\n")
