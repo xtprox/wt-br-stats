@@ -131,6 +131,46 @@ class DashboardTest(ServerTestCase):
         self.assertEqual((visible, after_click, after_key), (["panel-overview"], ["panel-battles"], ["panel-teams"]))
         self.assertEqual(saved, "tab-teams")
 
+    def test_all_sessions(self):
+        day = 1_700_000_000
+        for i in range(32):
+            fake.write(self.scanner.replays_dir, "%d.wrpl" % i, start=day + i * 86400)
+        self.scanner.scan_once()
+        last, every, few, saved, dist = self.run_js("""
+            const n = selector => document.querySelectorAll("#sessions " + selector).length;
+            const shown = () => [n("[data-tip]"), n(".area"), n(".stripe"), $("#sess-note").textContent, $('[aria-pressed="true"][data-range]').dataset.range];
+            const last = shown();
+            $('[data-range="all"]').click();
+            const every = shown();
+            $("#f-to").value = ALL[8].started_at.slice(0, 10); render();
+            return [last, every, [...shown(), $("#sessions").textContent.includes("The trend starts at 10 battles")],
+              JSON.parse(localStorage.getItem("view")).sessions, $('[aria-pressed="true"][data-kind]').dataset.kind];""")
+        note = "share of battles, dashed: average of all %d"
+        self.assertEqual(last, [30, 0, 0, "last 30, share of battles", "last"])
+        self.assertEqual(every, [0, 4, 33, note % 33, "all"])       # with the one of ServerTestCase
+        self.assertEqual(few, [0, 0, 9, note % 9, "all", True])
+        self.assertEqual((saved, dist), ("all", "bar"))
+
+    def test_trend(self):
+        """10 battles as top BR, then 30 full uptiers: the areas are shares of the last 30 battles."""
+        areas, tips, keys = self.run_js("""
+            const bs = [...Array(40).keys()].map(i => ({started_at: "2026-12-18 20:00:00", session: 1, delta_steps: i < 10 ? 0 : 3}));
+            const box = document.createElement("div");
+            document.body.append(box);
+            box.innerHTML = "<svg>" + trendAreas(bs, {pl: 0, pt: 0, iw: 400, ih: 300}, COLORS()) + "</svg>";
+            const top = [...box.querySelectorAll(".area")][0].getAttribute("points").split(" ").map(p => p.split(",").map(Number)).slice(32);
+            bindTrendTips(box, bs);
+            const hit = box.querySelector(".hit"), at = () => Number(hit.getAttribute("aria-valuenow"));
+            const press = key => { hit.dispatchEvent(new KeyboardEvent("keydown", {key})); return at(); };
+            return [Object.fromEntries(top), [8, 19, 39].map(i => tipText(trendTip(bs, i))),
+              [at(), press("ArrowRight"), press("ArrowLeft"), press("Home"), press("ArrowLeft"), press("End")]];""")
+        # the border of the lowest area: 100% at battle 10, 10 of 20, 10 of 30, then the first ones leave the window
+        self.assertEqual([areas[x] for x in ("90", "100", "200", "300", "350", "400")], [0, 0, 150, 200, 250, 300])
+        self.assertEqual(tips[0], "2026-12-18 20:00 · 0.0 (top BR)")
+        self.assertIn("This battle and the 19 before it:, +1.0 (full uptier): 10 (50%)", tips[1])
+        self.assertIn("This battle and the 29 before it:, +1.0 (full uptier): 30 (100%)", tips[2])
+        self.assertEqual(keys, [40, 40, 39, 1, 1, 40])
+
     def test_shows_a_battle(self):
         self.scanner.scan_once()
         text = self.page()
