@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Scan the release
+        shell: bash     # with pipefail: if the release text cannot be read, it must not be replaced with an empty one
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -35,9 +36,11 @@ jobs:
           gh release download "$TAG" --pattern '*.zip' --dir files
 
           scan() {    # file, name in the release text
+            # AlreadySubmittedError: the file is still being scanned after a previous run, the report is the same
             curl --silent --show-error --fail-with-body --retry 3 --output answer.json \
               --header "x-apikey: $VIRUSTOTAL_API_KEY" --form "file=@$1" \
-              https://www.virustotal.com/api/v3/files || { cat answer.json; return 1; }
+              https://www.virustotal.com/api/v3/files \
+              || grep -q AlreadySubmittedError answer.json || { cat answer.json; return 1; }
             hash=$(sha256sum "$1" | cut -d ' ' -f 1)
             echo "- [$2](https://www.virustotal.com/gui/file/$hash)" >> links.md
           }
