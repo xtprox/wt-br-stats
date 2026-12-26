@@ -143,7 +143,11 @@ def create(db, scanner, host, port, language=i18n.DEFAULT, version="dev"):
     return Server((host, port), make_handler(db, scanner, language, host, version))
 
 
-def serve(httpd):
+def url(httpd):
     host, port = httpd.server_address[:2]
-    log.info("dashboard: http://%s:%d/", "localhost" if host in ("127.0.0.1", "0.0.0.0") else host, port)
+    return "http://%s:%d/" % ("localhost" if host in ("127.0.0.1", "0.0.0.0") else host, port)
+
+
+def serve(httpd):
+    log.info("dashboard: %s", url(httpd))
     httpd.serve_forever()

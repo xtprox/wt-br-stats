@@ -79,7 +79,6 @@ The browser remembers the filters too. If the numbers look too low, check whethe
 | full uptier +1.0 | share of battles with a difference of `+1.0` |
 | average uptier | average difference over all battles. `+0.00` means always top BR, `+1.00` means always a full uptier |
 | won, at least | share of wins in all battles, including those without a result. The real share can only be higher, see [Results by difference](#results-by-difference) |
-
 | your K/D, others at your BR | your kills per death, and the kills per death of the other players of both teams who had your BR in the same battles. It shows how you do against players with equal setups |
 
 Percentages are rounded, so they may not add up to exactly 100%.

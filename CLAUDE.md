@@ -102,16 +102,16 @@ Asked for on 2026-12-26.
 - ~~Warn when battles were deleted before they were read.~~ Done, `Scanner._check_missed`. Checked on 224 replays: the game keeps exactly 100 of its own files (`#<date> <time>.wrpl`), deletes the oldest first and does not count or delete renamed ones.
 - The game keeps only the last 100 replays, so the app has to run regularly, otherwise old battles disappear before they are processed.
 
-Suggested by Claude on 2026-12-26, not approved by the user yet:
+Suggested by Claude on 2026-12-26, only the crossed out ones and the attestation are approved by the user:
 - ~~Build releases in GitHub Actions when a `v*` tag is pushed.~~ Done, `build.yml`.
 - Build attestation in `build.yml` (`actions/attest`, checked with `gh attestation verify`): it proves that the archive was built from this repository, a checksum next to the archive only shows that the download is intact.
 - Code signing of `wtbr.exe`, wanted by the user. Checked on 2026-12-26, SignPath Foundation is tried first. Signing does not remove the SmartScreen warning at once: a signed file or publisher still has to build up reputation (Microsoft: weeks and hundreds of installs), EV certificates no longer skip it.
   - SignPath Foundation: free, works from GitHub Actions (`signpath/github-action-submit-signing-request`), the publisher shown is "SignPath Foundation". Each release needs a manual approval. Requires an OSI license, a released and maintained project with "verifiable reputation" (no number given), MFA, a "Code signing policy" in the README (done, it says that releases are not signed yet) and on the release page (missing), and product name and version in the exe (done). Next: the user applies at https://signpath.org/apply . The policy cannot use their standard sentence about no network transfers, because the vehicle names are downloaded automatically: any new network request of the app has to be added to the privacy policy in `README.md`.
   - Certum Open Source Code Signing in the Cloud: 49 EUR a year, the publisher shown is "Open Source Developer <real name>". Codes come from a phone app, so signing from GitHub Actions is unconfirmed.
   - Microsoft Artifact Signing: individuals only from the USA and Canada, from 9.99 USD a month.
-- Open the dashboard in the browser when `wtbr.exe` starts (`webbrowser` from the standard library), with a key in `config.toml` to turn it off for autostart.
+- ~~Open the dashboard in the browser when `wtbr.exe` starts (`webbrowser` from the standard library), with a key in `config.toml` to turn it off for autostart.~~ Done: `open_browser`, on by default only in the exe.
 - Tell on the dashboard when a newer release exists. It is a request to GitHub, so off by default or at most once a day, and never with any data about the user.
 - Uptier by hour of the day and day of the week, from `battles.start_time`: matchmaking depends on who is online. Needs many battles, gray out small groups like the other tables.
 - Compare battles in an invited squad with battles alone, from `players.premade` of the user's own row.
 - Readable map names instead of the internal ones (`avg_greece`). Check first whether the datamine has them, with the internal name as the fallback.
-- Fix the Summary tiles table in `docs/dashboard.md`: an empty line cuts off its last row (K/D).
+- ~~Fix the Summary tiles table in `docs/dashboard.md`: an empty line cuts off its last row (K/D).~~ Done.

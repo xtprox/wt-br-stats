@@ -6,6 +6,7 @@ import os
 import sqlite3
 import sys
 import threading
+import webbrowser
 from pathlib import Path
 
 from . import config, db as dbmod, replay, scanner as scanmod, server, unitnames, version
@@ -26,6 +27,17 @@ class LogFile(logging.handlers.RotatingFileHandler):
         except OSError:         # Windows: another copy of the app has the log open, keep writing to the same file
             pass
         self.stream = self._open()
+
+
+def open_dashboard(url):
+    """Open the dashboard in the default browser. The app works without it, so a failure is only logged."""
+    try:
+        opened = webbrowser.open(url)
+    except Exception as e:
+        logging.warning("cannot open the browser: %s", e)
+        return
+    if not opened:
+        logging.warning("cannot open the browser, open %s yourself", url)
 
 
 def main(argv=None):
@@ -78,6 +90,8 @@ def main(argv=None):
     logging.info("version: %s, replays checked with the game version %s", app_version, replay.TESTED_GAME)
     logging.info("replays: %s, every %ds, db: %s", cfg.replays_dir, cfg.scan_interval_sec, cfg.db_path)
     threading.Thread(target=sc.run_forever, daemon=True, name="scanner").start()
+    if cfg.open_browser:        # the port is already open, so the page waits until serve() answers
+        threading.Thread(target=open_dashboard, args=(server.url(httpd),), daemon=True, name="browser").start()
     try:
         server.serve(httpd)
     except KeyboardInterrupt:
