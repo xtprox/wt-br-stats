@@ -76,7 +76,8 @@ i.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margi
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { font-size: 12px; color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
-th button { border: 0; padding: 0; background: none; color: inherit; font-weight: inherit; }
+th button, .fold { border: 0; padding: 0; background: none; color: inherit; font-weight: inherit; }
+.pair td.sub { padding-left: 22px; }
 [data-tip]:focus:not(:focus-visible) { outline: none; }
 [data-tip]:focus-visible { outline: 2px solid var(--accent); }
 td.num, th.num { text-align: right; }
@@ -195,7 +196,7 @@ tr.few td { color: var(--text-secondary); }
 
   <section class="pair">
     <div class="card">
-      <h2 data-i18n="maps_title"></h2>
+      <div class="chart-head"><h2 data-i18n="maps_title"></h2><span class="muted" data-i18n="maps_note"></span></div>
       <div class="scroll"><table id="maps"></table></div>
     </div>
     <div class="card">
@@ -608,11 +609,28 @@ function drawByBr(bs) {
 }
 
 const mapName = b => b.level.replace(/^avg_/, "");
+// "greece_Dom", "finland_Conq3", "spain_alt_BfD_norespawn"; the number is the variant of the same mission
+function missionType(b) {
+  const m = /_(?:(Dom|Conq|Bttl)\d*|norespawn)$/.exec(b.mission);
+  return m ? (m[1] || "air").toLowerCase() : "other";
+}
+// one row for each mission type, a click shows its maps: most maps have too few battles to say anything
 function drawMaps(bs) {
-  const by = {};
-  bs.forEach(b => { (by[mapName(b)] ||= []).push(b); });
-  $("#maps").innerHTML = `<thead><tr><th>${t("battles_map")}</th><th class="num">${t("setups_battles")}</th>${groupHead()}</tr></thead><tbody>` +
-    Object.entries(by).sort(byBattles).map(([map, g]) => `<tr${rowAttrs(g)}><td>${esc(map)}</td><td class="num">${g.length}</td>${groupCells(g)}</tr>`).join("") + "</tbody>";
+  const groupBy = (bs, key) => { const by = {}; bs.forEach(b => { (by[key(b)] ||= []).push(b); }); return Object.entries(by).sort(byBattles); };
+  const types = groupBy(bs, missionType), open = view.openMissions || [], single = types.length === 1;
+  const row = (label, g, cls = "") => `<tr${rowAttrs(g)}><td${cls}>${label}</td><td class="num">${g.length}</td>${groupCells(g)}</tr>`;
+  $("#maps").innerHTML = `<thead><tr><th>${t("maps_mission")}</th><th class="num">${t("setups_battles")}</th>${groupHead()}</tr></thead><tbody>` +
+    types.map(([type, g]) => {
+      const shown = single || open.includes(type), name = esc(trOr("mission_" + type, type));
+      const label = single ? name : `<button class="fold" data-type="${type}" aria-expanded="${shown}"><span aria-hidden="true">${shown ? "▾" : "▸"}</span> ${name}</button>`;
+      return row(label, g) + (shown ? groupBy(g, mapName).map(([map, g]) => row(esc(map), g, ' class="sub"')).join("") : "");
+    }).join("") + "</tbody>";
+  $("#maps").querySelectorAll(".fold").forEach(button => button.addEventListener("click", () => {
+    const type = button.dataset.type;
+    saveView({openMissions: open.includes(type) ? open.filter(x => x !== type) : [...open, type]});
+    drawMaps(filtered());
+    $(`#maps [data-type="${type}"]`).focus();   // the row was drawn again
+  }));
 }
 
 // an enemy team mixes several nations, so one battle counts for each of them
