@@ -72,7 +72,7 @@ $zip = "wtbr-<version>-windows-amd64.zip"
 
 It has to print `True`. On Linux: `sha256sum -c <file>.sha256`.
 
-The checksum only shows that the download is intact. Releases after 1.0.1 also have an [attestation](https://docs.github.com/en/actions/concepts/security/artifact-attestations), a signed record that GitHub Actions built this exact archive from the code in this repository, and not somebody on their own computer. To check it, install the [GitHub command line tool](https://cli.github.com/), sign in with `gh auth login` and run:
+The checksum only shows that the download is intact. Releases after 1.0.1 also have an [attestation](https://docs.github.com/en/actions/concepts/security/artifact-attestations), a signed record that GitHub Actions built this exact archive from the code in this repository, and not somebody on their own computer. To check it, install the [GitHub command line tool](https://cli.github.com/), sign in with `gh auth login` and run this in the folder with the archive (`Loading digest ... failed` means that the file is not there):
 
 ```powershell
 gh attestation verify wtbr-<version>-windows-amd64.zip --repo xtprox/wt-br-stats
