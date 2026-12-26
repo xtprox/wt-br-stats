@@ -71,6 +71,13 @@
 
   "sessions_title": "By session",
   "sessions_note": "last {n}, share of battles",
+  "sessions_note_all": "all {n}, share of battles",
+  "sessions_range": "View",
+  "sessions_last": "Sessions",
+  "sessions_all": "Trend",
+  "trend_note": "share of battles, dashed: average of all {n}",
+  "trend_few": "The trend starts at {n} battles",
+  "trend_last": "This battle and the {n} before it:",
   "sessions_label": "BR difference by session",
 
   "br_title": "Uptier by your BR",

@@ -75,6 +75,13 @@
 
   "sessions_title": "По сесіях",
   "sessions_note": "останні {n}, частка боїв",
+  "sessions_note_all": "усі {n}, частка боїв",
+  "sessions_range": "Вигляд",
+  "sessions_last": "Сесії",
+  "sessions_all": "Тренд",
+  "trend_note": "частка боїв, пунктир: середнє за всі {n}",
+  "trend_few": "Тренд починається з {n} боїв",
+  "trend_last": "Цей бій і {n} перед ним:",
   "sessions_label": "Розподіл різниці БР по сесіях",
 
   "br_title": "Аптір за твоїм БР",

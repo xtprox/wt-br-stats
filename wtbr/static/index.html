@@ -75,6 +75,7 @@ button:hover { border-color: var(--accent); }
 svg text { fill: var(--text-secondary); font-size: 11px; }
 svg .val { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
 .hit { fill: transparent; }
+.cursor { fill: var(--text-primary); opacity: .35; }
 .mark:hover, .hitgroup:hover .mark { opacity: .85; }
 #tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
   border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
@@ -167,7 +168,11 @@ tr.few td { color: var(--text-secondary); }
       <div id="dist"></div>
     </div>
     <div class="card">
-      <div class="chart-head"><h2 data-i18n="sessions_title"></h2><span class="muted" id="sess-note"></span></div>
+      <div class="chart-head"><h2 data-i18n="sessions_title"></h2><span class="muted" id="sess-note"></span>
+        <div class="seg" role="group" data-i18n-label="sessions_range">
+          <button data-range="last" data-i18n="sessions_last"></button><button data-range="all" data-i18n="sessions_all"></button>
+        </div>
+      </div>
       <div id="sessions"></div>
       <div class="legend" id="legend"></div>
     </div>
@@ -319,6 +324,7 @@ TABS.forEach((tab, i) => {
   });
 });
 let chartKind = view.chart === "pie" ? "pie" : "bar";
+let sessionRange = view.sessions === "all" ? "all" : "last";
 const unitName = u => DATA.names[u] || u;
 const pct = (a, b) => b ? Math.round(a * 100 / b) + "%" : "-";
 const setupByKey = () => Object.fromEntries(DATA.setups.map(s => [s.key, s]));
@@ -386,6 +392,7 @@ function bindTips(root) {
     el.addEventListener("mouseleave", hideTip);
   });
 }
+const tipText = html => new DOMParser().parseFromString(html.replaceAll("<br>", ", "), "text/html").body.textContent;
 // charts only: in the battles table it would add a Tab stop for every row
 function bindChartTips(root) {
   bindTips(root);
@@ -393,7 +400,7 @@ function bindChartTips(root) {
   root.querySelectorAll("[data-tip]").forEach(el => {
     el.setAttribute("tabindex", "0");
     el.setAttribute("role", "img");
-    el.setAttribute("aria-label", new DOMParser().parseFromString(el.dataset.tip.replaceAll("<br>", ", "), "text/html").body.textContent);
+    el.setAttribute("aria-label", tipText(el.dataset.tip));
     el.addEventListener("focus", () => {
       if (!el.matches(":focus-visible")) return;      // a click, the mouse already shows the tooltip
       const r = el.getBoundingClientRect();
@@ -470,25 +477,40 @@ function drawDist(bs) {
   bindChartTips(el);
 }
 
+function shareRows(bs) {
+  return counts(bs).map((v, i) => `${swatch(i)}${esc(STEP_TEXT[i])}: <b>${v}</b> (${pct(v, bs.length)})`).reverse().join("<br>");
+}
+
+const LAST_SESSIONS = 30;
 function drawSessions(bs) {
   const el = $("#sessions"), col = COLORS();
   const groups = {};
   bs.forEach(b => { (groups[b.session] ||= []).push(b); });
-  const ids = Object.keys(groups).map(Number).sort((a, b) => a - b).slice(-30);
-  $("#sess-note").textContent = ids.length ? tr("sessions_note", {n: ids.length}) : "";
+  const ids = Object.keys(groups).map(Number).sort((a, b) => a - b), total = ids.length;
+  const all = sessionRange === "all";
+  if (!all) ids.splice(0, total - LAST_SESSIONS);
+  $("#sess-note").textContent = !total ? "" : all ? tr("trend_note", {n: bs.length})
+    : tr(ids.length < total ? "sessions_note" : "sessions_note_all", {n: ids.length});
   if (!ids.length) { el.innerHTML = '<div class="empty">' + t("no_battles") + '</div>'; return; }
-  const W = 760, H = 280, pl = 40, pr = 10, pt = 14, pb = 50, iw = W - pl - pr, ih = H - pt - pb;
-  const slot = iw / Math.max(ids.length, 6), bw = Math.min(40, slot * 0.7);
+  const W = 760, H = 280, pl = 40, pr = 10, pt = 14, pb = all ? 74 : 50, iw = W - pl - pr, ih = H - pt - pb;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t("sessions_label")}">`;
   [0, 25, 50, 75, 100].forEach(v => {
     const y = pt + ih - ih * v / 100;
     s += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${pl - 6}" y="${y + 4}" text-anchor="end">${v}%</text>`;
   });
-  ids.forEach((id, k) => {
-    const g = groups[id], c = counts(g), n = g.length, x = pl + slot * k + (slot - bw) / 2;
+  s += all ? trendAreas(bs, {pl, pt, iw, ih}, col) : sessionBars(ids.map(id => groups[id]), {pl, pt, iw, ih}, col);
+  el.innerHTML = s + "</svg>";
+  if (all) bindTrendTips(el, bs); else bindChartTips(el);
+  $("#legend").innerHTML = STEP_TEXT.map((s, i) => `<span>${swatch(i)}${esc(s)}</span>`).join("");
+}
+
+function sessionBars(sessions, {pl, pt, iw, ih}, col) {
+  const slot = iw / Math.max(sessions.length, 6), bw = Math.min(40, slot * 0.7);
+  let s = "";
+  sessions.forEach((g, k) => {
+    const c = counts(g), n = g.length, x = pl + slot * k + (slot - bw) / 2;
     let y = pt + ih;
-    const rows = c.map((v, i) => `${swatch(i)}${esc(STEP_TEXT[i])}: <b>${v}</b> (${pct(v, n)})`).reverse().join("<br>");
-    const html = `<b>${g[0].started_at.slice(0, 16)}</b> · ${t("battles_count", {n})}<br>${rows}`;
+    const html = `<b>${g[0].started_at.slice(0, 16)}</b> · ${t("battles_count", {n})}<br>${shareRows(g)}`;
     s += `<g class="hitgroup" data-tip="${esc(html)}"><rect class="hit" x="${pl + slot * k}" y="${pt}" width="${slot}" height="${ih}"/>`;
     const segs = c.map((v, i) => ({v, i})).filter(o => o.v);
     segs.forEach((o, j) => {
@@ -498,13 +520,79 @@ function drawSessions(bs) {
       y -= h;
     });
     s += `</g><text x="${pl + slot * k + slot / 2}" y="${pt + ih + 18}" text-anchor="middle">${n}</text>`;
-    if (ids.length <= 12 || k % Math.ceil(ids.length / 12) === 0)
+    if (sessions.length <= 12 || k % Math.ceil(sessions.length / 12) === 0)
       s += `<text x="${pl + slot * k + slot / 2}" y="${pt + ih + 34}" text-anchor="middle">${g[0].started_at.slice(5, 10).replace("-", ".")}</text>`;
   });
-  s += `<text x="${pl - 6}" y="${pt + ih + 18}" text-anchor="end">${t("chart_battles")}</text></svg>`;
-  el.innerHTML = s;
-  bindChartTips(el);
-  $("#legend").innerHTML = STEP_TEXT.map((s, i) => `<span>${swatch(i)}${esc(s)}</span>`).join("");
+  return s + `<text x="${pl - 6}" y="${pt + ih + 18}" text-anchor="end">${t("chart_battles")}</text>`;
+}
+
+// The shares in the last 30 battles at each battle, and under them one stripe per battle.
+// The shares of the first few battles are mostly chance, so the areas start at the 10th.
+const TREND_BATTLES = 30, TREND_START = 10;
+const trendWindow = (bs, i) => bs.slice(Math.max(0, i + 1 - TREND_BATTLES), i + 1);
+function trendAreas(bs, {pl, pt, iw, ih}, col) {
+  const n = bs.length, x = i => (pl + iw * i / n).toFixed(1), stripY = pt + ih + 10, stripH = 24;
+  // the 5 borders of the 4 areas, from the bottom to the top
+  const borders = part => { let sum = 0; return [0, ...counts(part)].map(v => (pt + ih - ih * (sum += v) / part.length).toFixed(1)); };
+  let s = "";
+  if (n < TREND_START) {
+    s += `<text x="${pl + iw / 2}" y="${pt + ih / 2 - 8}" text-anchor="middle">${t("trend_few", {n: TREND_START})}</text>`;
+  } else {
+    const points = [];
+    for (let i = TREND_START - 1; i < n; i++) points.push({x: x(i + 1), y: borders(trendWindow(bs, i))});
+    points.unshift({...points[0], x: x(TREND_START - 1)});
+    const line = (ps, k) => ps.map(p => `${p.x},${p.y[k]}`).join(" ");
+    s += col.map((c, k) => `<polygon class="area" fill="${c}" points="${line(points, k)} ${line(points.toReversed(), k + 1)}"/>`).join("");
+    s += borders(bs).slice(1, 4).map((y, k) => `<line x1="${points[0].x}" x2="${pl + iw}" y1="${y}" y2="${y}" stroke="${STEP_INK[scheme][k]}" stroke-width="1.5" stroke-dasharray="5 4"/>`).join("");
+  }
+  // each stripe reaches the right end and the next one covers it, so rounding leaves no gaps
+  s += bs.map((b, i) => `<rect class="stripe" x="${x(i)}" y="${stripY}" width="${iw - iw * i / n}" height="${stripH}" fill="${col[stepIndex(b)]}" shape-rendering="crispEdges"/>`).join("");
+  // the start of each session, as many dates as fit
+  const date = b => b.started_at.slice(0, 10).replaceAll("-", "."), years = date(bs[0]).slice(0, 4) !== date(bs.at(-1)).slice(0, 4), gap = years ? 75 : 45;
+  let labelEnd = -Infinity, last = "";
+  bs.forEach((b, i) => {
+    const left = Number(x(i)), label = date(b).slice(years ? 0 : 5);
+    if (i && b.session === bs[i - 1].session || left < labelEnd || left + gap > pl + iw + 10 || label === last) return;
+    s += `<line x1="${left}" x2="${left}" y1="${stripY + stripH}" y2="${stripY + stripH + 5}" stroke="var(--text-secondary)"/><text x="${left}" y="${stripY + stripH + 18}">${label}</text>`;
+    labelEnd = left + gap;
+    last = label;
+  });
+  return s + `<rect class="cursor" y="${pt}" width="${Math.max(2, iw / n)}" height="${stripY + stripH - pt}" visibility="hidden"/>`
+    + `<rect class="hit" x="${pl}" y="${pt}" width="${iw}" height="${stripY + stripH - pt}"/>`;
+}
+
+function trendTip(bs, i) {
+  const b = bs[i], k = stepIndex(b), part = trendWindow(bs, i), html = `<b>${b.started_at.slice(0, 16)}</b> · ${swatch(k)}${esc(STEP_TEXT[k])}`;
+  return i + 1 < TREND_START ? html : `${html}<br>${t("trend_last", {n: part.length - 1})}<br>${shareRows(part)}`;
+}
+
+// one Tab stop for the whole chart, the arrow keys move between the battles
+function bindTrendTips(root, bs) {
+  const hit = root.querySelector(".hit"), cursor = root.querySelector(".cursor"), n = bs.length;
+  let at = n - 1;
+  const show = (i, e) => {
+    at = Math.max(0, Math.min(n - 1, i));
+    const html = trendTip(bs, at), r = hit.getBoundingClientRect();
+    cursor.setAttribute("x", Number(hit.getAttribute("x")) + hit.getAttribute("width") * at / n);
+    cursor.setAttribute("visibility", "visible");
+    hit.setAttribute("aria-valuenow", at + 1);
+    hit.setAttribute("aria-valuetext", tipText(html));
+    showTip(e || {clientX: r.left + r.width * (at + .5) / n, clientY: r.top + r.height / 2}, html);
+  };
+  const hide = () => { cursor.setAttribute("visibility", "hidden"); hideTip(); };
+  root.querySelector("svg").setAttribute("role", "group");
+  Object.entries({tabindex: 0, role: "slider", "aria-label": tr("sessions_label"), "aria-valuemin": 1, "aria-valuemax": n,
+    "aria-valuenow": n, "aria-valuetext": tipText(trendTip(bs, at))}).forEach(([k, v]) => hit.setAttribute(k, v));
+  hit.addEventListener("mousemove", e => { const r = hit.getBoundingClientRect(); show(Math.floor((e.clientX - r.left) / r.width * n), e); });
+  hit.addEventListener("mouseleave", hide);
+  hit.addEventListener("focus", () => { if (hit.matches(":focus-visible")) show(at); });
+  hit.addEventListener("blur", hide);
+  hit.addEventListener("keydown", e => {
+    const next = {ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: n - 1}[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    show(next);
+  });
 }
 
 // ---- players of both teams by BR; battles with different BRs of yours are compared by the difference from it ----
@@ -895,15 +983,15 @@ $("#colors").addEventListener("change", e => {
   document.documentElement.dataset.colors = scheme;
   render();
 });
-const markChartKind = () => document.querySelectorAll(".seg button")
-  .forEach(x => x.setAttribute("aria-pressed", x.dataset.kind === chartKind));
-markChartKind();
-document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
-  chartKind = b.dataset.kind;
-  saveView({chart: chartKind});
-  markChartKind();
-  drawDist(filtered());
-}));
+// a group of buttons with data-<name>, exactly one of them is pressed
+function bindSegment(name, value, onChange) {
+  const buttons = [...document.querySelectorAll(`.seg [data-${name}]`)];
+  const mark = () => buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset[name] === value));
+  mark();
+  buttons.forEach(b => b.addEventListener("click", () => { value = b.dataset[name]; mark(); onChange(value); }));
+}
+bindSegment("kind", chartKind, value => { saveView({chart: chartKind = value}); drawDist(filtered()); });
+bindSegment("range", sessionRange, value => { saveView({sessions: sessionRange = value}); drawSessions(filtered()); });
 $("#scan").addEventListener("click", async () => {
   $("#scan").disabled = true;
   try { await fetch("/api/scan", {method: "POST"}); await load(); }
