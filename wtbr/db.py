@@ -77,6 +77,7 @@ MIGRATIONS = [
      "ALTER TABLE battles ADD COLUMN my_missile_evades INTEGER",
      "ALTER TABLE battles ADD COLUMN my_shell_intercepts INTEGER",
      "ALTER TABLE players ADD COLUMN premade INTEGER"),
+    ("CREATE TABLE map_names (level TEXT PRIMARY KEY, name TEXT NOT NULL)",),
 ]
 
 
@@ -219,13 +220,13 @@ class Database:
             return {r["key"]: r["value"] for r in c.execute("SELECT key, value FROM meta")}
 
     def version(self):
-        """Changes whenever a battle is saved (ids are never reused), gets its start time or details, vehicle names are first loaded
-        or a setup is renamed."""
+        """Changes whenever a battle is saved (ids are never reused), gets its start time or details, vehicle or map names
+        are first loaded or a setup is renamed."""
         with self.connect() as c:
             aliases = [tuple(r) for r in c.execute("SELECT key, alias FROM setups WHERE alias IS NOT NULL ORDER BY key")]
-            return "%d-%d-%d-%d-%08x" % (*c.execute("SELECT (SELECT COALESCE(MAX(id), 0) FROM battles), "
+            return "%d-%d-%d-%d-%d-%08x" % (*c.execute("SELECT (SELECT COALESCE(MAX(id), 0) FROM battles), "
                                                 "(SELECT COUNT(start_time) FROM battles), (SELECT COUNT(replay_format) FROM battles), "
-                                                "(SELECT COUNT(*) FROM unit_names)").fetchone(), zlib.crc32(repr(aliases).encode()))
+                                                "(SELECT COUNT(*) FROM unit_names), (SELECT COUNT(*) FROM map_names)").fetchone(), zlib.crc32(repr(aliases).encode()))
 
     # --- battles -----------------------------------------------------------
     @staticmethod
@@ -377,7 +378,7 @@ class Database:
         with self._lock, self.connect() as c:
             c.execute("UPDATE setups SET alias = ? WHERE key = ?", ((alias or "").strip() or None, key))
 
-    # --- unit names --------------------------------------------------------
+    # --- vehicle and map names --------------------------------------------------------
     def unit_names(self):
         # cleaned here and not when saved, so that it also works for the names already in the database
         with self.connect() as c:
@@ -392,3 +393,20 @@ class Database:
         with self._lock, self.connect() as c:
             c.executemany("INSERT INTO unit_names(unit, name) VALUES (?, ?) "
                           "ON CONFLICT(unit) DO UPDATE SET name = excluded.name", mapping.items())
+
+    def map_names(self):
+        with self.connect() as c:
+            return {r["level"]: unitnames.clean(r["name"]) for r in c.execute("SELECT level, name FROM map_names")}
+
+    def unnamed_maps(self):
+        """Maps of the battles that have no name yet. A winter map without its own name is shown with the name of the
+        normal one, see mapName() in index.html."""
+        names = self.map_names()
+        with self.connect() as c:
+            levels = {r["level"] for r in c.execute("SELECT DISTINCT level FROM battles WHERE level <> ''")}
+        return {level for level in levels if level not in names and level.removesuffix("_snow") not in names}
+
+    def save_map_names(self, mapping):
+        with self._lock, self.connect() as c:
+            c.executemany("INSERT INTO map_names(level, name) VALUES (?, ?) "
+                          "ON CONFLICT(level) DO UPDATE SET name = excluded.name", mapping.items())

@@ -29,8 +29,8 @@ class Scanner:
         self.interval = interval
         self.backup_dir = backup_dir
         self.backup_keep = backup_keep
-        self.names_language = names_language    # None = never download vehicle names
-        self._names_failed = None               # time of the last failed download
+        self.names_language = names_language    # None = never download vehicle and map names
+        self._names_failed = {}                 # kind of names -> time of the last failed download
         self._no_details = set()                # replays that can no longer be read, not tried again until a restart
         self._new_formats = set()               # already reported
         self._lock = threading.Lock()
@@ -96,21 +96,23 @@ class Scanner:
             return added
 
     def update_names(self):
-        """Download vehicle names if the user's setups have a vehicle without one."""
-        if not self.names_language:
-            return
-        unnamed = self.db.unnamed_units()
+        """Download vehicle names if the user's setups have a vehicle without one, and map names if a battle has such a map."""
+        if self.names_language:
+            self._update_names("vehicles", self.db.unnamed_units(), self.db.unit_names(), "names_updated", unitnames.refresh)
+            self._update_names("maps", self.db.unnamed_maps(), self.db.map_names(), "map_names_updated", unitnames.refresh_maps)
+
+    def _update_names(self, kind, unnamed, known, meta_key, refresh):
         if not unnamed:
             return
-        now = time.time()
-        last = float(self.db.meta().get("names_updated") or 0)
+        now, failed = time.time(), self._names_failed.get(kind)
+        last = float(self.db.meta().get(meta_key) or 0)
         # "0 <=": a clock that was set back does not block the download
-        if self.db.unit_names() and 0 <= now - last < NAMES_PAUSE_SEC:
+        if known and 0 <= now - last < NAMES_PAUSE_SEC:
             return
-        if self._names_failed is not None and 0 <= now - self._names_failed < NAMES_RETRY_SEC:
+        if failed is not None and 0 <= now - failed < NAMES_RETRY_SEC:
             return
-        log.info("vehicles without a name: %s", ", ".join(sorted(unnamed)))
-        self._names_failed = None if unitnames.refresh(self.db, self.names_language) else now
+        log.info("%s without a name: %s", kind, ", ".join(sorted(unnamed)))
+        self._names_failed[kind] = None if refresh(self.db, self.names_language) else now
 
     def _backup(self):
         if self.backup_keep < 1:

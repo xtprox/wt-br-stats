@@ -45,7 +45,7 @@ def main(argv=None):
     ap.add_argument("command", nargs="?", default="run", choices=["run", "scan", "rescan", "names"],
                     help="run: scanner + dashboard (default); scan: process new replays once; "
                          "rescan: the same, but also retry skipped and failed replays; "
-                         "names: refresh vehicle names")
+                         "names: refresh vehicle and map names")
     ap.add_argument("--config", help="path to config.toml")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
@@ -73,6 +73,7 @@ def main(argv=None):
 
     if args.command == "names":
         unitnames.refresh(db, cfg.names_language)
+        unitnames.refresh_maps(db, cfg.names_language)
         return
     if args.command in ("scan", "rescan"):
         print("new battles:", sc.scan_once(retry_failed=args.command == "rescan"))

@@ -230,6 +230,25 @@ class DashboardTest(ServerTestCase):
         self.assertEqual(re.findall(r"▸ ([A-Z][a-z ]+?) (\d)", maps), [("Conquest", "2"), ("Domination", "2"), ("Air battle", "1"), ("Other", "1")])
         self.assertNotIn("greece", maps)        # shown after a click
 
+    def test_map_names(self):
+        for i, level in enumerate(("avg_greece", "avg_greece_snow", "avg_aaa", "avg_zzz")):
+            fake.write(self.scanner.replays_dir, "#2026.12.19 14.%02d.00.wrpl" % i, level="levels/%s.bin" % level)
+        self.scanner.scan_once()
+        self.db.save_map_names({"avg_greece": "Attica", "avg_aaa": "Zulu"})
+        result = self.run_js("""
+            sortCol = "level"; sortDir = 1;
+            const sorted = sortedBattles(filtered()).map(b => mapName(b.level));
+            DATA.maps.avg_greece_snow = "Attica"; const same = mapName("avg_greece_snow");
+            DATA.maps.avg_greece_snow = "Christmas"; const own = mapName("avg_greece_snow");
+            return {sorted: [...new Set(sorted)], same, own, table: $("#battles").textContent, maps: $("#maps").textContent,
+                    csv: battlesCsv(filtered())};""")
+        self.assertEqual(result["sorted"], ["Attica", "Attica (winter)", "Zulu", "zzz"])
+        self.assertEqual((result["same"], result["own"]), ("Attica (winter)", "Christmas"))
+        for name in ("Attica (winter)", "Zulu", "zzz"):
+            self.assertIn(name, result["table"])
+            self.assertIn(name, result["maps"])
+        self.assertIn(",avg_greece_snow,Christmas,", result["csv"])
+
     def test_missed_battles(self):
         self.db.set_meta("missed_battles", '{"from": "2026-12-08 20:00", "to": "2026-12-11 20:00"}')
         self.assertIn("Battles between 2026-12-08 20:00 and 2026-12-11 20:00 may be missing", self.page()("missed"))
