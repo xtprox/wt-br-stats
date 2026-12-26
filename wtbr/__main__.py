@@ -9,7 +9,7 @@ import threading
 import webbrowser
 from pathlib import Path
 
-from . import config, db as dbmod, replay, scanner as scanmod, server, unitnames, version
+from . import config, db as dbmod, releases, replay, scanner as scanmod, server, unitnames, version
 
 
 class LogFile(logging.handlers.RotatingFileHandler):
@@ -81,8 +81,12 @@ def main(argv=None):
         return
 
     app_version = version.current()
+    if cfg.check_updates:
+        sc.releases = releases.ReleaseCheck(db, app_version)
+        if not releases.number(app_version):
+            logging.warning("check_updates has no effect: the version of the app is unknown")
     try:
-        httpd = server.create(db, sc, cfg.host, cfg.port, cfg.language, app_version)
+        httpd = server.create(db, sc, cfg.host, cfg.port, cfg.language, app_version, sc.releases)
     except OSError as e:
         logging.error("cannot open %s:%d, is another copy of the app already running? Stop it first. (%s)",
                       cfg.host, cfg.port, e)

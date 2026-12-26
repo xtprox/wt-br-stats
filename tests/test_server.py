@@ -3,7 +3,7 @@ import json
 import os
 import threading
 
-from wtbr import db as dbmod, server
+from wtbr import db as dbmod, releases, server
 from wtbr.scanner import Scanner
 
 from . import fake_replay as fake
@@ -18,7 +18,8 @@ class ServerTestCase(DbTestCase):
         os.mkdir(replays)
         fake.write(replays)
         self.scanner = Scanner(self.db, replays)
-        self.httpd = server.create(self.db, self.scanner, "127.0.0.1", 0, version="1.2.3")
+        self.httpd = server.create(self.db, self.scanner, "127.0.0.1", 0, version="1.2.3",
+                                   releases=releases.ReleaseCheck(self.db, "1.2.3"))
         self.port = self.httpd.server_address[1]
         thread = threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.02})
         thread.start()
@@ -46,6 +47,13 @@ class ServerTest(ServerTestCase):
         self.assertEqual({tuple(data["enemy_units"]["units"][int(i)]): n for i, n in counts.items()},
                          {("germany", "tank_a"): 2, ("usa", "tank_a"): 1})
         self.assertEqual(self.request("GET", "/api/status")[1]["version"], data["version"])
+
+    def test_new_release(self):
+        for tag, expected in (("", ""), ("v1.2.3", ""), ("v1.3.0", "1.3.0")):
+            self.db.set_meta("latest_release", tag)
+            for path in ("/api/status", "/api/data"):
+                with self.subTest(tag=tag, path=path):
+                    self.assertEqual(self.request("GET", path)[1]["meta"]["new_release"], expected)
 
     def test_page_language(self):
         for cookie, lang in (("", "en"), ("a=b; wtbr_lang=uk", "uk"), ("wtbr_lang=ru", "en"), ("wtbr_lang=xx", "en")):

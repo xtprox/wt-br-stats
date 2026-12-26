@@ -53,8 +53,13 @@ def host_allowed(header, bound_host):
         return False
 
 
-def make_handler(db, scanner, language, host, version):
+def make_handler(db, scanner, language, host, version, releases):
     page = resources.files("wtbr").joinpath("static/index.html").read_bytes()
+
+    def meta():
+        m = db.meta()
+        # compared here and not when it was downloaded, so the message goes away after an update of the app
+        return {**m, "new_release": releases.newer(m.get("latest_release")) if releases else ""}
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "wt-br-stats"
@@ -91,9 +96,9 @@ def make_handler(db, scanner, language, host, version):
                 # version goes first: a battle saved in between then triggers one more refresh
                 return self._send(200, {"version": db.version(), "battles": db.battles(), "setups": db.setups(),
                                         "enemy_units": db.enemy_units(), "names": db.unit_names(),
-                                        "maps": db.map_names(), "meta": db.meta()})
+                                        "maps": db.map_names(), "meta": meta()})
             if path == "/api/status":
-                return self._send(200, {"version": db.version(), "meta": db.meta()})
+                return self._send(200, {"version": db.version(), "meta": meta()})
             if path.startswith("/api/locales/"):
                 code = path.rsplit("/", 1)[-1]
                 if code in i18n.available():
@@ -144,9 +149,9 @@ class Server(ThreadingHTTPServer):
             super().server_bind()
 
 
-def create(db, scanner, host, port, language=i18n.DEFAULT, version="dev"):
+def create(db, scanner, host, port, language=i18n.DEFAULT, version="dev", releases=None):
     """Bind the port; raises OSError if it is taken."""
-    return Server((host, port), make_handler(db, scanner, language, host, version))
+    return Server((host, port), make_handler(db, scanner, language, host, version, releases))
 
 
 def url(httpd):

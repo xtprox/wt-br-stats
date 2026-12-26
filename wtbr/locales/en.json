@@ -21,6 +21,8 @@
   },
   "missed_battles": "Battles between {from} and {to} may be missing. The game keeps only the last 100 replays and may have deleted some before the app read them. To avoid this, let the app start automatically or run it at least once every 100 battles.",
   "missed_hide": "Hide",
+  "new_release": "Version {version} of the app is available, you have {current}.",
+  "new_release_open": "Open the release page",
 
   "filters": "Filters",
   "filter_mode": "Mode",
