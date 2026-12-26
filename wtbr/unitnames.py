@@ -13,6 +13,11 @@ COLUMNS = {"english": "<English>", "ukrainian": "<Ukrainian>",
 ICONS = re.compile("[\u22e0\u2400-\u243f\u2580-\u25ff\u2622\ue000-\uf8ff]")
 # Some Ukrainian names in the game files are in Russian: letters and endings that Ukrainian does not have.
 RUSSIAN = re.compile(r"[ыэъё]|ск(ий|ая|ое|ие)\b", re.I)
+# Our own map names, for the ones that the game files do not have or have in Russian.
+OWN_MAPS = {"ukrainian": {"avg_rheinland_snow": "Різдвяний Кельн", "air_northern_islands": "Північні острови"}}
+# Winter maps without a name of their own, or with the name of the normal map: that name and this word are used.
+WINTER_MAPS = ("avg_ardennes_snow", "avg_poland_snow", "avg_sector_montmedy_snow", "avg_soviet_suburban_snow")
+WINTER = {"english": "winter", "ukrainian": "зима", "german": "Winter", "french": "hiver", "polish": "zima"}
 log = logging.getLogger(__name__)
 
 
@@ -40,8 +45,16 @@ def fetch(language="english", timeout=60):
 
 def fetch_maps(language="english", timeout=60):
     """The keys are the levels of the replays, for example avg_greece."""
-    return {key.removeprefix("location/"): name
-            for key, name in _download("missions_locations", language, timeout) if key.startswith("location/")}
+    names = {key.removeprefix("location/"): name
+             for key, name in _download("missions_locations", language, timeout) if key.startswith("location/")}
+    if not names:       # the file format has changed, refresh() reports it
+        return names
+    language = language.lower()
+    for level in WINTER_MAPS:
+        base = names.get(level.removesuffix("_snow"))
+        if base and names.get(level, base) == base:     # the game may get a real name later
+            names[level] = "%s (%s)" % (base, WINTER.get(language, WINTER["english"]))
+    return names | OWN_MAPS.get(language, {})
 
 
 def _refresh(db, kind, download, save, meta_key):

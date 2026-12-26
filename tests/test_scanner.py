@@ -316,11 +316,25 @@ class DatamineTest(unittest.TestCase):
     def test_maps(self):
         rows = ("KEEP_FIRST;;;", "location/avg_greece;Attica;Аттика;Аттика", "location/new;New;;")
         self.assertEqual(self.fetch(unitnames.fetch_maps, "ukrainian", *rows),
-                         ({"avg_greece": "Аттика", "new": "New"}, "missions_locations.csv"))
+                         ({"avg_greece": "Аттика", "new": "New", **unitnames.OWN_MAPS["ukrainian"]}, "missions_locations.csv"))
         self.assertEqual(self.fetch(unitnames.fetch_maps, "english", *rows)[0], {"avg_greece": "Attica", "new": "New"})
 
     def test_russian_text_is_never_used(self):
         rows = ("location/a;Christmas Cologne;;Рождественский Кельн", "location/b;Northern Islands;;Северные острова",
                 "location/c;Fulda Gap;;Фульдський прохід")
         self.assertEqual(self.fetch(unitnames.fetch_maps, "ukrainian", *rows)[0],
-                         {"a": "Christmas Cologne", "b": "Northern Islands", "c": "Фульдський прохід"})
+                         {"a": "Christmas Cologne", "b": "Northern Islands", "c": "Фульдський прохід", **unitnames.OWN_MAPS["ukrainian"]})
+
+    def test_own_map_names(self):
+        rows = ("location/avg_poland;Poland;;Польща", "location/avg_ardennes;Bulge;;Арденни", "location/avg_ardennes_snow;Bulge;;Арденни",
+                "location/avg_soviet_suburban;Seversk-13;;Сіверськ-13", "location/avg_soviet_suburban_snow;Frozen;;Мороз",
+                "location/avg_rheinland_snow;Christmas Cologne;;Рождественский Кельн")
+        names = self.fetch(unitnames.fetch_maps, "Ukrainian", *rows)[0]
+        self.assertEqual((names["avg_poland_snow"], names["avg_ardennes_snow"]), ("Польща (зима)", "Арденни (зима)"))
+        self.assertEqual(names["avg_soviet_suburban_snow"], "Мороз")    # a name from the game goes first
+        self.assertEqual(names["avg_rheinland_snow"], "Різдвяний Кельн")
+        self.assertNotIn("avg_sector_montmedy_snow", names)             # the normal map has no name here
+        names = self.fetch(unitnames.fetch_maps, "english", *rows)[0]
+        self.assertEqual((names["avg_poland_snow"], names["avg_rheinland_snow"]), ("Poland (winter)", "Christmas Cologne"))
+        self.assertEqual(self.fetch(unitnames.fetch_maps, "ukrainian")[0], {})      # an unreadable file is still noticed
+        self.assertEqual(unitnames.WINTER.keys(), unitnames.COLUMNS.keys())
