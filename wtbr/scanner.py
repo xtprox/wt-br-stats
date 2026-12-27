@@ -22,7 +22,7 @@ AUTOSAVES_FULL = 90             # a little less than 100: the user may have dele
 
 class Scanner:
     def __init__(self, db, replays_dir, my_user_id=None, interval=150, backup_dir=None, backup_keep=0,
-                 names_language=None):
+                 names_language=None, releases=None):
         self.db = db
         self.replays_dir = replays_dir
         self.my_user_id = my_user_id
@@ -30,6 +30,7 @@ class Scanner:
         self.backup_dir = backup_dir
         self.backup_keep = backup_keep
         self.names_language = names_language    # None = never download vehicle and map names
+        self.releases = releases                # None = never look for new releases
         self._names_failed = {}                 # kind of names -> time of the last failed download
         self._no_details = set()                # replays that can no longer be read, not tried again until a restart
         self._new_formats = set()               # already reported
@@ -188,4 +189,9 @@ class Scanner:
                 self.update_names()
             except Exception:
                 log.exception("scan failed")
+            if self.releases:       # also after a failed scan: a new release may have the fix
+                try:
+                    self.releases.update()
+                except Exception:
+                    log.exception("release check failed")
             time.sleep(self.interval)

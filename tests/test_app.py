@@ -136,6 +136,18 @@ class CommandTest(DbTestCase):
                 self.assertEqual(self.run_app("run", config="open_browser = %s\n" % value), (None, ""))
                 self.assertEqual(browser.mock_calls, calls)
 
+    def test_looks_for_releases_only_if_asked(self):
+        for config, version, used in (("", "1.0.0", False), ("check_updates = false\n", "1.0.0", False),
+                                      ("check_updates = true\n", "1.0.0", True), ("check_updates = true\n", "dev", True)):
+            httpd = mock.Mock(server_address=("127.0.0.1", 1234))
+            with self.subTest(config, version=version), mock.patch("wtbr.server.create", return_value=httpd) as create, \
+                    mock.patch("wtbr.version.current", return_value=version), \
+                    mock.patch("wtbr.scanner.Scanner.run_forever"):
+                self.assertEqual(self.run_app("run", config=config), (None, ""))
+                scanner, releases = create.call_args[0][1], create.call_args[0][-1]
+                self.assertIs(scanner.releases, releases)
+                self.assertEqual(releases is not None, used)
+
     def test_no_browser_is_not_an_error(self):
         for result in ({"return_value": False}, {"side_effect": OSError("no browser")}):
             with self.subTest(result), mock.patch("webbrowser.open", **result), self.assertLogs(level="WARNING") as logs:

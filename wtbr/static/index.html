@@ -106,6 +106,7 @@ tr.few td { color: var(--text-secondary); }
 #conn::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; }
 #conn.down { color: var(--loss); font-weight: 600; }
 #problem, #missed { border-color: var(--loss); border-left-width: 4px; overflow-wrap: anywhere; }
+#release a { color: inherit; }
 .empty { padding: 30px; text-align: center; color: var(--text-secondary); }
 </style>
 </head>
@@ -132,6 +133,9 @@ tr.few td { color: var(--text-secondary); }
 <main>
   <section class="card" id="problem" role="status" hidden></section>
   <section class="card" id="missed" role="status" hidden><span></span> <button data-i18n="missed_hide"></button></section>
+  <section class="card" id="release" role="status" hidden><span></span>
+    <a href="https://github.com/xtprox/wt-br-stats/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="new_release_open"></a>
+    <button data-i18n="missed_hide"></button></section>
 
   <section class="card filters" data-i18n-label="filters">
     <label><span data-i18n="filter_mode"></span>
@@ -906,6 +910,7 @@ function drawStatus() {
   $("#status").textContent = tr("status", {file: m.last_file || "-", time: m.last_scan || "-"});
   drawProblem(m);
   drawMissed(m);
+  drawRelease(m);
   drawConnection();
 }
 
@@ -927,6 +932,18 @@ function drawMissed(m) {
 $("#missed button").addEventListener("click", () => {
   localStorage.setItem("missed_hidden", DATA.meta.missed_battles);
   drawMissed(DATA.meta);
+});
+
+// ---- a newer version of the app, only with check_updates in config.toml; hidden until the next one ----
+function drawRelease(m) {
+  const el = $("#release"), span = el.querySelector("span"), show = m.new_release && m.new_release !== localStorage.getItem("release_hidden"),
+        text = show ? tr("new_release", {version: m.new_release, current: LOCALE.version}) : "";
+  el.hidden = !show;
+  if (span.textContent !== text) span.textContent = text;
+}
+$("#release button").addEventListener("click", () => {
+  localStorage.setItem("release_hidden", DATA.meta.new_release);
+  drawRelease(DATA.meta);
 });
 
 // ---- connection indicator: null until the first answer, then whether the app responds ----

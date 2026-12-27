@@ -253,9 +253,22 @@ class DashboardTest(ServerTestCase):
         self.db.set_meta("missed_battles", '{"from": "2026-12-08 20:00", "to": "2026-12-11 20:00"}')
         self.assertIn("Battles between 2026-12-08 20:00 and 2026-12-11 20:00 may be missing", self.page()("missed"))
 
+    def test_new_release(self):
+        self.db.set_meta("latest_release", "v1.3.0")
+        shown, link, hidden, next_one = self.run_js("""
+            const el = $("#release"), first = el.hidden ? "" : el.querySelector("span").textContent;
+            el.querySelector("button").click();
+            const hidden = el.hidden;
+            drawRelease({new_release: "1.4.0"});
+            return [first, el.querySelector("a").href, hidden, el.hidden];""")
+        self.assertEqual(shown, "Version 1.3.0 of the app is available, you have 1.2.3.")
+        self.assertEqual(link, "https://github.com/xtprox/wt-br-stats/releases/latest")
+        self.assertEqual((hidden, next_one), (True, False))
+
     def test_without_battles(self):
         text = self.page()
         self.assertIn("connected", text("conn"))
         self.assertEqual("Hide", text("missed"))        # hidden, there is only the button
+        self.assertEqual("Open the release page Hide", text("release"))     # the same
         self.assertIn("No battles", text("results"))
         self.assertIn("No battles", text("by-br"))

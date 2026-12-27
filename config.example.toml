@@ -16,6 +16,10 @@ port = 8787
 # Default: true for wtbr.exe, false when run from source. Set it to false if wtbr.exe starts together with Windows.
 # open_browser = true
 
+# Look for a new release of the app on GitHub once a day and tell about it on the dashboard: true or false.
+# The request holds no data about you or your battles, GitHub only sees your IP address.
+check_updates = false
+
 # SQLite database and log, relative to the project folder (for wtbr.exe, its own folder). A full path also works.
 db_path = 'wtbr.sqlite'
 log_file = 'wtbr.log'

@@ -55,6 +55,8 @@ A message with a red border appears under the header when there is a problem:
 - **Replays could not be read**: the number of replays still in the folder that failed with an error, with the reasons in `wtbr.log`. After a game update this usually means the replay format has changed. Replays the game saved without player setups are not counted, there is nothing to read in them.
 - **Battles may be missing**: the game keeps only its last 100 replays. The app found the folder full of new ones and none that it had read before, so the game may have deleted some battles in between. The dates are those of the last replay read before the gap and the oldest one left. They cannot be recovered. **Hide** removes the message in this browser until it happens again.
 
+With `check_updates = true` in `config.toml` a message also appears when a newer release of the app is available, with a link to its page. **Hide** removes it in this browser until the next release. It also goes away once the app is updated and restarted.
+
 ## Filters
 
 Filters apply to everything below them: the tiles, all charts and all tables on every tab. They work together, so a battle has to match all of them.
