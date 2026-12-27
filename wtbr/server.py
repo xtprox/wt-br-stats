@@ -112,7 +112,12 @@ def make_handler(db, scanner, language, host, version):
                 return self._send(200, {"added": added})
             if path.startswith("/api/setups/"):
                 key = path.rsplit("/", 1)[-1]
-                length = int(self.headers.get("Content-Length") or 0)
+                try:
+                    length = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    length = -1
+                if length < 0:      # read(-1) would wait until the other side closes the connection
+                    return self._send(400, {"error": "bad content length"})
                 try:
                     data = json.loads(self.rfile.read(min(length, 4096)) or b"{}")
                 except ValueError:
