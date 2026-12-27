@@ -254,4 +254,10 @@ Vehicle and map names come from [War-Thunder-Datamine](https://github.com/gszabi
 
 The code is under the [MIT license](LICENSE). The license covers this code only, not game files or the vehicle and map names downloaded from the datamine.
 
-This project is not affiliated with or endorsed by Gaijin Entertainment. War Thunder's [terms](https://legal.gaijin.net/termsofservice) do not expressly allow reading replay files with third-party tools, and some clauses (reverse engineering, data mining) can be read as forbidding it. You use the app at your own risk.
+This project is not affiliated with or endorsed by Gaijin Entertainment. War Thunder's [terms](https://legal.gaijin.net/termsofservice) (checked on 27 December 2026, last updated on 17 August 2026) do not mention replay files, and do not expressly allow reading them with third-party tools. Some clauses can be read as forbidding it:
+
+- reverse engineering of the game (Terms of Service 4.3.2, EULA 3.2.2);
+- collecting data that is not meant to be shown in normal gameplay (EULA 3.2.9);
+- using game data for "database creation" without written permission (Terms of Service 4.1). This is listed together with AI training, but the app does keep data from your replays in a database on your computer.
+
+Gaijin has not approved this app, and it is not known how it would apply these clauses. Breaking the terms can lead to restrictions on your game account. You use the app at your own risk.
