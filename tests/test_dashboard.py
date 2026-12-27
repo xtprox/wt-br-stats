@@ -57,6 +57,13 @@ class DashboardTest(ServerTestCase):
         with mock.patch.object(server, "render_page", lambda *args: render(*args).replace(b"</body>", script.encode())):
             return json.loads(self.page()("js-result"))
 
+    def test_share_cell(self):
+        """The share is an element of its own, so that it lines up in the column, and an empty group is dimmed."""
+        some, none = self.run_js("return [shareCell(5, 9), shareCell(0, 9)]")
+        self.assertIn('5 <span class="share">56%</span>', some)
+        self.assertNotIn("zero", some)
+        self.assertIn('<span class="zero">0 <span class="share">0%</span>', none)
+
     def test_calculations(self):
         """Functions of the page on made-up battles, without the database."""
         result = self.run_js("""

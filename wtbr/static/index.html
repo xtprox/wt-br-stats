@@ -89,6 +89,11 @@ td.sub { padding-left: 22px; }
 [data-tip]:focus:not(:focus-visible) { outline: none; }
 [data-tip]:focus-visible { outline: 2px solid var(--accent); }
 td.num, th.num { text-align: right; }
+/* a count and its share: the share has a fixed width, so both line up in a column; the wide gap on the left keeps the pair apart from the column before */
+td.count { padding-left: 24px; }
+.pair td.count { padding-left: 14px; }
+.share { display: inline-block; min-width: 2.9em; font-size: 12px; color: var(--text-secondary); }
+.zero { opacity: .55; }
 td.wrap { white-space: normal; min-width: 220px; }
 #more { display: block; margin: 12px auto; }
 #more[hidden] { display: none; }
@@ -668,6 +673,8 @@ function medianPlace(bs) {
   const v = bs.map(b => b.my_place).filter(p => p).sort((a, b) => a - b), n = v.length;
   return n ? String((v[(n - 1) >> 1] + v[n >> 1]) / 2) : "-";
 }
+// cell with a number of battles and its share of all n
+const shareCell = (v, n) => `<td class="num count"><span${v ? "" : ' class="zero"'}>${v} <span class="share">${pct(v, n)}</span></span></td>`;
 // one row for each group of battles: [label as HTML, battles]
 function drawOutcomes(el, title, groups) {
   if (!groups.some(([, g]) => g.length)) { el.innerHTML = `<tbody><tr><td class="empty">${t("no_battles")}</td></tr></tbody>`; return; }
@@ -676,7 +683,7 @@ function drawOutcomes(el, title, groups) {
     const [low, high] = shareRange(by[0], n);
     const bar = RESULTS.map(([, color], i) => by[i] ? `<span style="flex:${by[i]};background:var(${color})"></span>` : "").join("");
     return `<tr${rowAttrs(g)}><td>${label}</td><td class="num">${n}</td>` +
-      by.map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
+      by.map(v => shareCell(v, n)).join("") +
       `<td><div class="range" aria-hidden="true"><div class="outcome">${bar}</div><i style="left:${low}%;width:${high - low}%"></i></div></td>
       <td class="num muted">${low}-${high}%</td>
       <td class="num">${kd(g)}</td><td class="num">${medianPlace(g)}</td></tr>`;
@@ -716,9 +723,9 @@ const groupHead = () => STEPS.map((s, i) => `<th class="num">${swatch(i)}${s}</t
   `<th class="num">${t("setups_avg_uptier")}</th><th class="num" title="${t("tile_won_hint")}">${t("results_won")}</th><th class="num" title="${t("results_kd")}">${t("results_kd_short")}</th>`;
 function groupCells(g) {
   const n = g.length;
-  return counts(g).map(v => `<td class="num">${v} <span class="muted">${pct(v, n)}</span></td>`).join("") +
+  return counts(g).map(v => shareCell(v, n)).join("") +
     `<td class="num">+${(g.reduce((a, b) => a + b.delta_steps, 0) / n / 3).toFixed(2)}</td>
-    <td class="num">${won(g)} <span class="muted">${pct(won(g), n)}</span></td><td class="num">${kd(g)}</td>`;
+    ${shareCell(won(g), n)}<td class="num">${kd(g)}</td>`;
 }
 // shares of so few battles say little, such rows are muted
 const FEW_BATTLES = 10;
