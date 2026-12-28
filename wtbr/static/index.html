@@ -941,7 +941,7 @@ $("#missed button").addEventListener("click", () => {
   drawMissed(DATA.meta);
 });
 
-// ---- a newer version of the app, only with check_updates in config.toml; hidden until the next one ----
+// ---- a newer version of the app, not with check_updates = false in config.toml; hidden until the next one ----
 function drawRelease(m) {
   const el = $("#release"), span = el.querySelector("span"), show = m.new_release && m.new_release !== localStorage.getItem("release_hidden"),
         text = show ? tr("new_release", {version: m.new_release, current: LOCALE.version}) : "";

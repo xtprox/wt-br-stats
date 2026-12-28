@@ -136,8 +136,8 @@ class CommandTest(DbTestCase):
                 self.assertEqual(self.run_app("run", config="open_browser = %s\n" % value), (None, ""))
                 self.assertEqual(browser.mock_calls, calls)
 
-    def test_looks_for_releases_only_if_asked(self):
-        for config, version, used in (("", "1.0.0", False), ("check_updates = false\n", "1.0.0", False),
+    def test_looks_for_releases_unless_turned_off(self):
+        for config, version, used in (("", "1.0.0", True), ("check_updates = false\n", "1.0.0", False),
                                       ("check_updates = true\n", "1.0.0", True), ("check_updates = true\n", "dev", True)):
             httpd = mock.Mock(server_address=("127.0.0.1", 1234))
             with self.subTest(config, version=version), mock.patch("wtbr.server.create", return_value=httpd) as create, \
