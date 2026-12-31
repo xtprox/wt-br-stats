@@ -1,4 +1,4 @@
-"""Looks for a newer release of the app on GitHub. Only if check_updates is on in config.toml."""
+"""Looks for a newer release of the app on GitHub. Not with check_updates = false in config.toml."""
 import json
 import logging
 import re

@@ -124,7 +124,7 @@ To restore a copy, stop the app, rename the current `wtbr.sqlite` and copy the b
 
 Stop the app, run `git pull` and start it again. If the new version needs a different database structure, the app upgrades the database by itself at startup and first saves a copy next to it, named after the date and time of the upgrade, for example `wtbr.backup-20261218-233658.sqlite`. If the upgrade fails, the database stays as it was and the app exits with an error. Copies are never deleted automatically, you can remove them once everything works.
 
-To hear about new releases, set `check_updates = true` in `config.toml`. The app then asks GitHub at most once a day and shows a message on the dashboard when there is a newer one. It never downloads or installs anything by itself.
+The app asks GitHub at most once a day for the latest release and shows a message on the dashboard when there is a newer one. It never downloads or installs an update by itself. To turn the check off, set `check_updates = false` in `config.toml` and restart the app.
 
 ### Autostart
 
@@ -140,7 +140,7 @@ All keys in `config.toml` are optional, see `config.example.toml`. Write Windows
 | `scan_interval_sec` | `150` | how often to check the folder |
 | `host`, `port` | `127.0.0.1`, `8787` | dashboard address |
 | `open_browser` | `true` for `wtbr.exe`, `false` from source | open the dashboard in the browser at startup |
-| `check_updates` | `false` | look for a new release on GitHub once a day and tell about it on the dashboard |
+| `check_updates` | `true` | look for a new release on GitHub once a day and tell about it on the dashboard |
 | `db_path` | `wtbr.sqlite` | SQLite database |
 | `log_file` | `wtbr.log` | log file |
 | `backup_dir` | next to the database | folder for daily database copies |
@@ -218,9 +218,11 @@ The releases are **not signed yet**. It is planned to sign `wtbr.exe` through th
 
 The app does not collect any data about you or send your battles, account ID or settings anywhere. Everything it reads from the replays stays in the database on your computer.
 
-By itself it makes only one kind of request to the internet: it downloads the lists of vehicle and map names from the War-Thunder-Datamine repository on GitHub, by itself when one of your setups has a vehicle without a name or one of your battles a map without a name (see [Running from source](#running-from-source)) and when you run the `names` command. The request holds no data about you or your battles, but like any web server GitHub sees your IP address, see the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). To turn the automatic download off, set `names_language = ''` in `config.toml`. The tables then show internal identifiers for vehicles and maps without a name.
+By itself it makes only two kinds of requests to the internet, both to GitHub, and each can be turned off.
 
-If you set `check_updates = true` (it is off by default), the app also asks GitHub at most once a day for the number of its latest release. This request holds no data about you or your battles either, not even the version you have, and GitHub sees your IP address in the same way.
+The first one downloads the lists of vehicle and map names from the War-Thunder-Datamine repository on GitHub, by itself when one of your setups has a vehicle without a name or one of your battles a map without a name (see [Running from source](#running-from-source)) and when you run the `names` command. This request holds no data about you or your battles, but like any web server GitHub sees your IP address, see the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). To turn the automatic download off, set `names_language = ''` in `config.toml`. The tables then show internal identifiers for vehicles and maps without a name.
+
+The second one asks GitHub at most once a day for the number of the latest release of the app, to tell you on the dashboard when there is a newer one. This request holds no data about you or your battles either, not even the version you have, and GitHub sees your IP address in the same way. To turn it off, set `check_updates = false` in `config.toml`. In versions up to 1.0.4 it was off by default.
 
 ## Structure
 
@@ -234,7 +236,7 @@ wtbr/
   scanner.py    periodic folder scan
   server.py     HTTP server: / and /api/data, /api/status, /api/locales/<code>, /api/scan, /api/setups/<key>
   unitnames.py  vehicle and map names from the datamine
-  releases.py   check for a new release, off by default
+  releases.py   check for a new release
   i18n.py       dashboard translation loading
   version.py    version of the app from git tags
   locales/      dashboard translations, en.json is the default and the example

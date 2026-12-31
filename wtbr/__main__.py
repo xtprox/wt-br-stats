@@ -84,7 +84,7 @@ def main(argv=None):
     if cfg.check_updates:
         sc.releases = releases.ReleaseCheck(db, app_version)
         if not releases.number(app_version):
-            logging.warning("check_updates has no effect: the version of the app is unknown")
+            logging.info("new releases are not looked for: the version of the app is unknown")
     try:
         httpd = server.create(db, sc, cfg.host, cfg.port, cfg.language, app_version, sc.releases)
     except OSError as e:

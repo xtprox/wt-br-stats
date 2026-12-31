@@ -40,7 +40,7 @@ class Config:
     port: int = 8787
     # in the exe, which is started by a double click; field() because "frozen" is looked up for every new Config
     open_browser: bool = field(default_factory=lambda: bool(getattr(sys, "frozen", False)))
-    check_updates: bool = False     # ask GitHub once a day for a newer release
+    check_updates: bool = True      # ask GitHub once a day for a newer release
     db_path: str = str(ROOT / "wtbr.sqlite")
     backup_dir: str = ""            # empty = next to the database
     backup_keep: int = 7            # how many daily copies to keep, 0 = no daily copies
